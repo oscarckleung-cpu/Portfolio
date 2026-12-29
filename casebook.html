@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casebook · Oscar Leung</title>
+<meta name="description" content="Every case competition deck, stock pitch and work sample Oscar Leung has made, in one library.">
+<link rel="canonical" href="https://oscarckleung.com/casebook.html">
+<link rel="icon" type="image/png" sizes="64x64" href="/icon-64.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oscar Leung">
+<meta property="og:title" content="Casebook · Oscar Leung">
+<meta property="og:description" content="Every case competition deck, stock pitch and work sample Oscar Leung has made, in one library.">
+<meta property="og:url" content="https://oscarckleung.com/casebook.html">
+<meta property="og:image" content="https://oscarckleung.com/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F6EDD8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:ital,wdth,wght@0,50..125,300..900;1,50..125,300..900&family=Saira+Condensed:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6EDD8; --paper-2:#EADDBF; --ink:#0B1D40; --ink-2:#55566A;
+  --hair:rgba(11,29,64,.14); --contour:#D6C69F; --papaya:#D99E1E;
+  --serif:'Saira Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --sans:'Saira', system-ui, sans-serif;
+  --mono:'JetBrains Mono', ui-monospace, monospace;
+  --gutter:clamp(20px, 4vw, 56px);
+  --ease-out:cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scrollbar-color:var(--ink-2) var(--paper);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.55 var(--sans);font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased}
+::selection{background:var(--papaya);color:var(--ink)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
+.skip{position:absolute;left:var(--gutter);top:-60px;background:var(--ink);color:var(--paper);padding:10px 14px;z-index:10;text-decoration:none}
+.skip:focus{top:12px}
+
+.nav{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:18px var(--gutter);background:rgba(246,237,216,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--hair)}
+.mark{font:800 .95rem/1 var(--sans);font-variation-settings:"wdth" 70;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;display:flex;align-items:center;gap:10px}
+.mark i{width:9px;height:9px;border-radius:50%;background:var(--papaya);display:block}
+.nav ul{list-style:none;display:flex;gap:clamp(16px,2.6vw,36px);margin:0;padding:0}
+.nav a.l{font:700 .78rem/1 var(--sans);font-variation-settings:"wdth" 75;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;padding:8px 0;position:relative}
+.nav a.l::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:1.5px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform 220ms var(--ease-out)}
+.nav a.l[aria-current=page]::after{transform:scaleX(1)}
+@media (hover:hover) and (pointer:fine){.nav a.l:hover::after{transform:scaleX(1);transform-origin:left}}
+
+header.top{padding:clamp(56px,10vh,120px) var(--gutter) 0;position:relative}
+header.top h1{margin:0;font:800 clamp(3.6rem,15vw,12rem)/.82 var(--sans);font-variation-settings:"wdth" 62;text-transform:uppercase;letter-spacing:-.01em}
+header.top h1 em{font:500 italic .62em/1 var(--serif);text-transform:none;letter-spacing:-.02em;font-variation-settings:"opsz" 96}
+header.top .lead{margin:24px 0 0;font-size:clamp(1.05rem,1.4vw,1.3rem);line-height:1.45;max-width:46ch;color:var(--ink-2)}
+.line{display:block;width:100%;height:28px;margin-top:28px}
+.line path{fill:none;stroke:var(--papaya);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:1600;stroke-dashoffset:1600;animation:draw 2.4s cubic-bezier(0.77,0,0.175,1) .2s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+
+.stats{display:flex;gap:clamp(24px,5vw,72px);flex-wrap:wrap;margin-top:8px}
+.stats div{display:flex;flex-direction:column;gap:6px}
+.stats b{font:500 clamp(2rem,4vw,3rem)/1 var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+.label{font:700 .74rem/1.2 var(--sans);font-variation-settings:"wdth" 75;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
+
+.tools{position:sticky;top:68px;z-index:4;background:var(--paper);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:20px var(--gutter);margin-top:clamp(40px,7vh,72px);border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;box-shadow:inset 0 0 0 1px var(--hair);border-radius:999px;height:36px;padding:0 14px;font:700 .74rem/1 var(--sans);font-variation-settings:"wdth" 75;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);cursor:pointer;transition:background-color 180ms ease,color 180ms ease,transform 140ms var(--ease-out)}
+.seg button span{font:500 .66rem/1 var(--mono);opacity:.6;margin-left:6px}
+.seg button:active{transform:scale(.97)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);box-shadow:none}
+.search{position:relative}
+.search input{height:36px;width:min(280px,70vw);border:0;border-radius:999px;background:var(--paper-2);padding:0 14px 0 36px;font:400 .95rem/1 var(--sans);color:var(--ink)}
+.search input::placeholder{color:var(--ink-2)}
+.search svg{position:absolute;left:12px;top:50%;width:14px;height:14px;transform:translateY(-50%);color:var(--ink-2)}
+
+.shelf{padding:clamp(40px,6vh,72px) var(--gutter) clamp(72px,12vh,140px)}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px 32px}
+@media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:680px){.grid{grid-template-columns:1fr}.nav li.hide-s{display:none}}
+.card{display:flex;flex-direction:column;gap:18px;animation:rise 600ms var(--ease-out) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.peek{position:relative;aspect-ratio:16/10;border-radius:10px;background:var(--paper-2);cursor:ew-resize;outline-offset:4px}
+.peek::after{content:"";position:absolute;left:6%;right:6%;bottom:-14px;height:24px;background:radial-gradient(50% 50% at 50% 50%,rgba(11,29,64,.22),rgba(11,29,64,0));z-index:-1;filter:blur(2px)}
+.peek img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:10px;opacity:0;transition:opacity 220ms ease}
+.peek.wide img{object-fit:cover}
+.peek img.on{opacity:1}
+.peek-dots{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(11,29,64,.55)}
+.peek-dots i{width:6px;height:6px;border-radius:50%;background:rgba(246,237,216,.45);transition:background-color 180ms ease}
+.peek-dots i.on{background:#F6EDD8}
+.call{position:absolute;right:12px;top:12px;height:26px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;font:700 .7rem/1 var(--sans);font-variation-settings:"wdth" 75;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:var(--paper)}
+.call.sell,.call.short{background:#A23B2A}
+.call.hold{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--hair);font:700 .68rem/1 var(--sans);font-variation-settings:"wdth" 75;letter-spacing:.08em;text-transform:uppercase}
+.card h2{margin:10px 0 4px;font:500 clamp(1.5rem,2.2vw,1.9rem)/1.05 var(--serif);letter-spacing:-.01em}
+.card .ev{font:500 .72rem/1.4 var(--mono);color:var(--ink-2)}
+.card p{margin:10px 0 0;color:var(--ink-2);max-width:48ch}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.file{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;box-shadow:inset 0 0 0 1.5px var(--ink);font:800 .72rem/1 var(--sans);font-variation-settings:"wdth" 75;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);text-decoration:none;transition:background-color 180ms ease,color 180ms ease,transform 140ms ease}
+.file span{font:500 .62rem/1 var(--mono);opacity:.6}
+.file:active{transform:scale(.97)}
+/*FX-MOTION*/
+/* Expanding fill on the file pills and outline buttons (idea from beUI's expanding arrow button) */
+.file,.btn.ghost{position:relative;overflow:hidden;isolation:isolate}
+.file::before,.btn.ghost::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--ink);transform:scaleX(0);transform-origin:left center;transition:transform 380ms var(--ease-out,cubic-bezier(.2,.8,.2,1));z-index:-1}
+.file span{transition:transform 380ms var(--ease-out,cubic-bezier(.2,.8,.2,1)),opacity 200ms ease}
+@media (hover:hover) and (pointer:fine){
+  .file:hover,.btn.ghost:hover{color:var(--paper)}
+  .file:hover::before,.btn.ghost:hover::before{transform:scaleX(1)}
+  .file:hover span{transform:translateX(3px);opacity:.85}
+}
+/* Rolling digits (idea from beUI's digit swap / number animation) */
+.odo{display:inline-flex;align-items:baseline;white-space:nowrap;font-variant-numeric:tabular-nums lining-nums}
+.odo .dg i b{text-align:center}
+.odo .dg{display:inline-block;height:1em;line-height:1;clip-path:inset(-.06em -.1em -.04em);vertical-align:baseline;position:relative}
+.odo .dg i{display:flex;flex-direction:column;font-style:normal;transform:translateY(0);transition:transform 1200ms cubic-bezier(.16,1,.3,1)}
+.odo .dg i b{display:block;height:1em;line-height:1;font:inherit}
+@media (prefers-reduced-motion:reduce){.odo .dg i{transition:none}}
+.empty{color:var(--ink-2);padding:40px 0}
+footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:28px var(--gutter);border-top:1px solid var(--hair);font:500 .72rem/1.5 var(--mono);color:var(--ink-2)}
+@media (prefers-reduced-motion:reduce){.line path{animation:none;stroke-dashoffset:0}.card{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#shelf">Skip to the library</a>
+<nav class="nav" aria-label="Main">
+  <a class="mark" href="index.html"><i aria-hidden="true"></i>Oscar Leung</a>
+  <ul>
+    <li><a class="l" href="index.html#work">Work</a></li>
+    <li class="hide-s"><a class="l" href="index.html#games">UniGuessr</a></li>
+    <li><a class="l" href="casebook.html" aria-current="page">Casebook</a></li>
+    <li><a class="l" href="index.html#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<header class="top">
+  <h1>Case<em>&thinsp;book</em></h1>
+  <p class="lead">Every deck I've built for a competition, a stock pitch or an application, in one place. Move across a cover to flip through the first slides, then open the full PDF.</p>
+  <svg class="line" viewBox="0 0 1400 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 C160 20 220 6 360 8 S560 24 700 18 S940 4 1080 10 S1300 22 1400 14"/></svg>
+  <div class="stats" aria-label="Library totals">
+    <div><b id="nDecks">0</b><span class="label">Decks and reports</span></div>
+    <div><b id="nComps">0</b><span class="label">Case competitions</span></div>
+    <div><b id="nPitches">0</b><span class="label">Stock pitches</span></div>
+  </div>
+</header>
+
+<div class="tools">
+  <div class="seg" role="group" aria-label="Filter by type" id="seg"></div>
+  <label class="search"><span class="label" style="position:absolute;left:-9999px">Search the casebook</span>
+    <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="6" cy="6" r="4.5" stroke="currentColor" stroke-width="1.6"/><path d="m9.5 9.5 3.5 3.5" stroke="currentColor" stroke-width="1.6"/></svg>
+    <input id="q" type="search" placeholder="Search a company or event" autocomplete="off">
+  </label>
+</div>
+
+<main class="shelf" id="shelf">
+  <div class="grid" id="grid" aria-live="polite"></div>
+</main>
+
+<footer><span>Oscar Leung · Casebook</span><span><a href="index.html">Back to the portfolio</a></span></footer>
+
+<script>
+const DECKS=[
+  {type:'comp',title:'Gear Passport',event:'NHL/NHLPA Innovation Competition',year:2027,tag:'Supply chain',
+   text:'Rink stations clean and check used hockey gear, and a scannable record follows each item to the next family.',
+   peek:'cases/peek/gear-passport',wide:true,files:[['Deck','cases/gear-passport-nhl-2027.pdf']]},
+  {type:'comp',title:'UniGuessr',event:'BMO Apex Startup Challenge',year:2027,tag:'Startup',
+   text:'The campus geo-guessing game I built: 40,000+ players, live at four BC schools.',
+   peek:'cases/peek/uniguessr',wide:true,files:[['Deck','cases/uniguessr-bmo-apex-2027.pdf']]},
+  {type:'comp',title:'TELUS 5G: Expo2Explore',event:'UBCMA case competition',year:2025,tag:'Marketing',
+   text:'An experiential esports expo plus an in-app collecting game, to make TELUS 5G part of Gen Z\u2019s life instead of a utility.',
+   peek:'cases/peek/telus',wide:true,files:[['Deck','cases/telus-deck.pdf']]},
+  {type:'comp',title:'Doritos: The Recipe Challenge',event:'Imprint case competition',year:2025,tag:'Marketing',
+   text:'Social \u201cBolding\u201d Time: a Gen Z campaign that turns Doritos into a recipe challenge people share.',
+   peek:'cases/peek/doritos',wide:true,files:[['Deck','cases/doritos-deck.pdf']]},
+  {type:'comp',title:'PrintOxe: Printing the Right Strategy',event:'CPABC case competition',year:2025,tag:'Strategy',
+   text:'Turning a small printing company\u2019s net loss around: streamline the product line and launch a B2B referral program. Target $9,500+ net income recovery.',
+   peek:'casebook/peek/printoxe',wide:true,files:[['Deck','casebook/decks/printoxe-cpabc-2025.pdf']]},
+
+  {type:'pitch',title:'Microsoft',event:'NASDAQ: MSFT \u00b7 Dec 3, 2026',year:2026,tag:'Equity research',call:'Buy',
+   text:'Peak spend, trough price.',
+   peek:'casebook/peek/msft',wide:true,files:[['Deck','finance/msft-deck.pdf'],['Report','finance/msft-report.pdf'],['Model','finance/msft-model.xlsx','XLSX']]},
+  {type:'pitch',title:'Cambricon',event:'SSE: 688256 \u00b7 Dec 3, 2026',year:2026,tag:'Equity research',call:'Buy',
+   text:'Home-grown silicon, undergrown expectations.',
+   peek:'casebook/peek/cambricon',files:[['Report','finance/cambricon-report.pdf'],['Model','finance/cambricon-model.xlsx','XLSX']]},
+  {type:'pitch',title:'TFI International',event:'TSX / NYSE: TFII \u00b7 Dec 3, 2026',year:2026,tag:'Equity research',call:'Hold',
+   text:'Two engines running, one in the shop.',
+   peek:'casebook/peek/tfii',wide:true,files:[['Deck','finance/tfii-deck.pdf'],['Report','finance/tfii-report.pdf'],['Model','finance/tfii-model.xlsx','XLSX']]},
+  {type:'pitch',title:'Lundin Mining',event:'TSX: LUN \u00b7 Nov 29, 2026',year:2026,tag:'Equity research',call:'Short',
+   text:'Short: Vicu\u00f1a is already in the price.',
+   peek:'casebook/peek/lundin',files:[['Report','finance/lundin-report.pdf'],['Model','finance/lundin-model.xlsx','XLSX']]},
+  {type:'pitch',title:'McDonald\u2019s',event:'NYSE: MCD \u00b7 SCMC 2027 Round 1',year:2026,tag:'Competition pitch',call:'Buy',
+   text:'Still lovin\u2019 it: the landlord on sale.',
+   peek:'casebook/peek/mcd',wide:true,files:[['Deck','finance/mcd-deck.pdf'],['Model','finance/mcd-model.xlsx','XLSX']]},
+  {type:'pitch',title:'Shake Shack',event:'NYSE: SHAK \u00b7 SCMC 2027 Round 1',year:2026,tag:'Competition pitch',call:'Hold',
+   text:'Growing, not yet compounding.',
+   peek:'casebook/peek/shak',wide:true,files:[['Deck','casebook/decks/shak-deck.pdf'],['Model','finance/shak-model.xlsx','XLSX']]},
+  {type:'pitch',title:'Yum! Brands',event:'NYSE: YUM \u00b7 SCMC 2027 Round 1',year:2026,tag:'Competition pitch',call:'Sell',
+   text:'Live M\u00e1s, pay m\u00e1s: a premium without the pizza.',
+   peek:'casebook/peek/yum',wide:true,files:[['Deck','casebook/decks/yum-deck.pdf'],['Model','finance/yum-model.xlsx','XLSX']]},
+  {type:'pitch',title:'Global Equity Portfolio 2027',event:'20 stocks \u00b7 US, Canada, Hong Kong, China \u00b7 Dec 2026',year:2026,tag:'Model portfolio',
+   text:'Twenty short pitches built into one portfolio for a made-up US$500,000 client, with full models for AMD, Tencent and CATL.',
+   peek:'casebook/peek/portfolio',files:[['Report','finance/global-portfolio-report.pdf'],['Models','finance/global-portfolio-models.xlsx','XLSX']]},
+
+  {type:'sample',title:'How I would support EA Ventures Finance',event:'Finance intern application \u00b7 EA Ventures',year:2027,tag:'Work sample',
+   text:'Monthly variance reporting, automated reports and a first-90-days plan, built as a working sample for the role.',
+   peek:'casebook/peek/ea',wide:true,files:[['Deck','casebook/decks/ea-ventures-work-sample.pdf']]},
+];
+const TYPES=[['all','All'],['comp','Case competitions'],['pitch','Stock pitches'],['sample','Work samples']];
+const grid=document.getElementById('grid'), seg=document.getElementById('seg'), q=document.getElementById('q');
+let filter='all';
+const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e;};
+
+document.getElementById('nDecks').textContent=DECKS.length;
+document.getElementById('nComps').textContent=DECKS.filter(d=>d.type==='comp').length;
+document.getElementById('nPitches').textContent=DECKS.filter(d=>d.type==='pitch').length;
+
+TYPES.forEach(([k,l])=>{const b=el('button',null,l);b.type='button';b.setAttribute('aria-pressed',k===filter);
+  const n=k==='all'?DECKS.length:DECKS.filter(d=>d.type===k).length;const s=el('span',null,n);b.appendChild(s);
+  b.addEventListener('click',()=>{filter=k;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});seg.appendChild(b);});
+q.addEventListener('input',render);
+
+function peekify(pk){
+  const imgs=[...pk.querySelectorAll('img')], dots=[...pk.querySelectorAll('.peek-dots i')]; let cur=0;
+  const show=i=>{i=(i+imgs.length)%imgs.length;if(i===cur)return;imgs[cur].classList.remove('on');dots[cur].classList.remove('on');cur=i;imgs[cur].classList.add('on');dots[cur].classList.add('on');};
+  pk.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=pk.getBoundingClientRect();show(Math.min(imgs.length-1,Math.floor((e.clientX-r.left)/r.width*imgs.length)));});
+  pk.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')show(0);});
+  pk.addEventListener('click',e=>{if(e.pointerType!=='mouse')show(cur+1);});
+  pk.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){show(cur+1);e.preventDefault();}if(e.key==='ArrowLeft'){show(cur-1);e.preventDefault();}});
+}
+
+function render(){
+  const term=q.value.trim().toLowerCase();
+  const list=DECKS.filter(d=>(filter==='all'||d.type===filter)&&(!term||(d.title+' '+d.event+' '+d.tag+' '+d.text).toLowerCase().includes(term)));
+  grid.replaceChildren();
+  if(!list.length){grid.appendChild(el('p','empty','Nothing matches that yet.'));return;}
+  list.forEach((d,i)=>{
+    const card=el('article','card');card.style.animationDelay=(i*60)+'ms';
+    const pk=el('div','peek'+(d.wide?' wide':''));pk.tabIndex=0;
+    pk.setAttribute('aria-label',d.title+': slide preview. Move across it, or use the arrow keys, to flip slides.');
+    const dots=el('div','peek-dots');dots.setAttribute('aria-hidden','true');
+    for(let n=1;n<=3;n++){const im=el('img',n===1?'on':'');im.src=d.peek+'-'+n+'.jpg';im.alt=d.title+', page '+n;im.loading='lazy';im.width=960;im.height=540;pk.appendChild(im);dots.appendChild(el('i',n===1?'on':''));}
+    pk.appendChild(dots);
+    if(d.call){pk.appendChild(el('span','call '+d.call.toLowerCase(),d.call));}
+    peekify(pk);card.appendChild(pk);
+    const meta=el('div');meta.appendChild(el('span','chip',d.tag));meta.appendChild(el('h2',null,d.title));
+    meta.appendChild(el('div','ev',d.event+(d.type==='comp'?' \u00b7 '+d.year:'')));meta.appendChild(el('p',null,d.text));
+    const files=el('div','files');d.files.forEach(([lab,href,kind])=>{const a=el('a','file',lab);a.href=href;a.target='_blank';a.rel='noopener';a.appendChild(el('span',null,kind||'PDF'));files.appendChild(a);});
+    meta.appendChild(files);card.appendChild(meta);grid.appendChild(card);
+  });
+}
+render();
+</script>
+<script>/*FX-MOTION*/
+(()=>{const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function odo(el){if(el.dataset.odo||!/\d/.test(el.textContent))return;el.dataset.odo=1;const t=el.textContent;el.setAttribute('aria-label',t);el.textContent='';el.classList.add('odo');
+  let k=0;[...t].forEach(ch=>{if(/\d/.test(ch)){const d=document.createElement('span');d.className='dg';d.setAttribute('aria-hidden','true');const col=document.createElement('i');
+      for(let n=0;n<=9;n++){const b=document.createElement('b');b.textContent=n;col.appendChild(b);}d.appendChild(col);d.dataset.n=ch;d.style.setProperty('--k',k++);col.style.transitionDelay=(k*70)+'ms';el.appendChild(d);}
+    else{const s=document.createElement('span');s.setAttribute('aria-hidden','true');s.textContent=ch;el.appendChild(s);}});}
+function spin(el){el.querySelectorAll('.dg').forEach(d=>{d.firstChild.style.transform='translateY(-'+d.dataset.n+'em)';});}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){spin(e.target);io.unobserve(e.target);}}),{rootMargin:'0px 0px -10% 0px'});
+function arm(sel){document.querySelectorAll(sel).forEach(el=>{odo(el);if(!el.classList.contains('odo'))return;if(reduce){spin(el);return}io.observe(el);});}
+arm('.stats b');
+})();</script>
+</body>
+</html>
