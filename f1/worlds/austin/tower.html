@@ -2265,6 +2265,15 @@ window.COTA_REAL = {"source":"Track centreline: OpenStreetMap contributors (ODbL
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+/*F1SMOOTH v1*/ /* three.js measures a curve in only 200 steps, so cars sped up and slowed down between them. Measure finer; total length stays the same. */
+{ const P = THREE.CatmullRomCurve3.prototype, G = THREE.Curve.prototype.getUtoTmapping;
+  if (!P.__even){ P.__even = true; P.getUtoTmapping = function(u, d){
+    const n = this.arcLengthDivisions, np = this.points.length; if (n !== 200 || np < 4 || d) return G.call(this, u, d);
+    const c = this.needsUpdate ? null : this.cacheArcLengths; if (!c) this.__fine = null;
+    this.arcLengthDivisions = Math.max(1200, np * 40); this.cacheArcLengths = this.__fine; const t = G.call(this, u);
+    this.__fine = this.cacheArcLengths; this.arcLengthDivisions = n; this.cacheArcLengths = c || (this.needsUpdate = false, this.getLengths()); return t;
+  }; } }
+
 
 /* =====================================================================
    UTILITIES
