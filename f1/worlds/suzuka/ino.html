@@ -2118,6 +2118,65 @@ THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera, target
 
 </script>
 <!-- F1TREES:END -->
+<!-- F1STEADY:BEGIN -->
+<script type="module">
+/* F1STEADY v1 — keeps the picture steady while you move:
+   1. shadow edges no longer crawl, and shadows fade out instead of ending in a hard line
+   2. moving crowds, cars and boats are never skipped because of an out-of-date size
+   3. finer depth on wide views, so road, kerb and ground layers stop flickering  */
+import * as THREE from 'three';
+const C = THREE.ShaderChunk, K = window.F1STEADY = { on: !/[?&]steady=off\b/.test(location.search), fade: false, inst: 0, dyn: 0 };
+if (K.on) {
+  // fade the last part of the shadow area
+  const a = 'return shadow;', b = C.shadowmap_pars_fragment, i = b.indexOf(a), j = b.indexOf('float getShadow(');
+  if (i > 0 && j > 0 && j < i) {
+    C.shadowmap_pars_fragment = b.slice(0, i) + 'vec2 f1e = abs( shadowCoord.xy - .5 ); shadow = mix( shadow, 1.0, smoothstep( .40, .495, max( f1e.x, f1e.y ) ) );\n\t\t' + b.slice(i); K.fade = true;
+  }
+  const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Vector3(), _u = new THREE.Vector3(0, 1, 0), BIG = 1e6;
+  const step = Math.log(1.3);
+  function steadySun(l) {
+    const s = l.shadow, c = s.camera; if (!c.isOrthographicCamera) return;
+    // size: a few fixed steps, with some give so it does not flip back and forth
+    const want = Math.max(c.right, c.top) * 1.12, had = l.userData.f1half;
+    let half = Math.exp(Math.ceil(Math.log(want) / step - 1e-6) * step);
+    if (had && had >= want && had <= want * 1.75) half = had;
+    l.userData.f1half = half;
+    if (c.right !== half || c.top !== half || c.left !== -half || c.bottom !== -half) { c.left = c.bottom = -half; c.right = c.top = half; c.updateProjectionMatrix(); }
+    // position: whole shadow pixels, measured the way the light looks at the ground
+    _p.setFromMatrixPosition(l.matrixWorld); _q.setFromMatrixPosition(l.target.matrixWorld);
+    _m.lookAt(_p, _q, _u); const e = _m.elements, px = half * 2 / s.mapSize.x;
+    const x = _p.x * e[0] + _p.y * e[1] + _p.z * e[2], y = _p.x * e[4] + _p.y * e[5] + _p.z * e[6];
+    const dx = Math.round(x / px) * px - x, dy = Math.round(y / px) * px - y;
+    const ox = e[0] * dx + e[4] * dy, oy = e[1] * dx + e[5] * dy, oz = e[2] * dx + e[6] * dy;
+    for (const o of [l, l.target]) { const w = o.matrixWorld.elements; w[12] += ox; w[13] += oy; w[14] += oz; }
+  }
+  const S = new WeakMap();
+  function scan(st, scene) {
+    st.suns.length = 0; st.im.length = 0;
+    scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) st.suns.push(o); else if (o.isInstancedMesh && o.frustumCulled && !o.userData.f1tree) st.im.push(o); });
+    K.inst = st.im.length;
+  }
+  const prev = THREE.Scene.prototype.onBeforeRender;
+  THREE.Scene.prototype.onBeforeRender = function (r, scene, camera, target) {
+    if (prev) prev.call(this, r, scene, camera, target);
+    let st = S.get(this); if (!st) S.set(this, st = { n: 0, suns: [], im: [] });
+    if (st.n++ % 45 === 0) scan(st, this);
+    for (const l of st.suns) if (l.visible) steadySun(l);
+    for (const o of st.im) {
+      const v = o.instanceMatrix.version + o.count / 1e6, h = o.userData.f1v;
+      if (h === undefined) { o.boundingSphere = null; o.userData.f1v = v; o.userData.f1c = 0; continue; }
+      if (h !== v) { o.userData.f1v = v; if (++o.userData.f1c > 1) { if (!o.boundingSphere || o.boundingSphere.radius !== BIG) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), BIG); K.dyn++; } } else o.boundingSphere = null; }
+      else if (o.boundingSphere && o.boundingSphere.radius < 0 && o.count) o.boundingSphere = null;
+    }
+    if (camera.isPerspectiveCamera && st.suns.length) {
+      if (camera.userData.f1near === undefined) camera.userData.f1near = camera.near;
+      const n0 = camera.userData.f1near, d = K.dist ? K.dist() : 0, n = Math.max(n0, Math.min(60, d * .015));
+      if (Math.abs(n - camera.near) > camera.near * .08) { camera.near = n; camera.updateProjectionMatrix(); }
+    }
+  };
+}
+</script>
+<!-- F1STEADY:END -->
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -4540,11 +4599,28 @@ else if(FAM==='E'){
     if(ks.length>=8)teams=ks.slice(0,11).map(tk=>({tk,T:{id:tk,name:TEAMS[tk].full||TEAMS[tk].name||tk,short:TEAMS[tk].short||TEAMS[tk].name||tk,c:TEAMS[tk].c.slice(0,3)}}));}
   const usable=P.len*.86;let n=Math.min(teams.length,Math.max(1,Math.floor(usable/10)+1));teams=teams.slice(0,n);const sp=n>1?usable/(n-1):0;
   const frontD=new THREE.Vector3().subVectors(P.front,P.lane).dot(P.sd);const boxD=frontD-3.2;
+  scene.updateMatrixWorld(true);   // F1FIX: measure against the pit lane where it really is (crews and cars were sunk into it)
+  for(const o of scene.children.slice()){const g=o.isMesh&&o.geometry&&o.geometry.parameters;if(!g||Math.abs(g.height-.3)>.01||!(g.depth>5.5&&g.depth<10.5&&g.width>60))continue;   // F1FIX: a pit lane above falling ground stands on a wall, not on air
+    try{const rc=new THREE.Raycaster();rc.camera=camera;
+      {const gy=(k,z)=>{const q=new THREE.Vector3(g.width*k,0,g.depth*z).applyMatrix4(o.matrixWorld);rc.set(q.setY(o.position.y+14),new THREE.Vector3(0,-1,0));rc.far=40;const h=rc.intersectObjects(scene.children,true).find(h=>h.object!==o&&h.object.isMesh&&!h.object.isInstancedMesh&&h.object.visible&&!h.object.geometry.parameters);return h?h.point.y:null;};
+        const pt=[];for(let i=-4;i<=4;i++)for(const z of [-.4,0,.4]){const y=gy(i/8.2,z);if(y!=null)pt.push([i/8.2*g.width,y]);}
+        const over=pt.reduce((m,q)=>Math.max(m,q[1]-o.position.y-.15),-9);
+        if(over>.25&&pt.length>9){   // F1FIX: this pit lane and garage were half buried in a slope: lay them along it
+          const n=pt.length,mx=pt.reduce((a,q)=>a+q[0],0)/n,my=pt.reduce((a,q)=>a+q[1],0)/n,sl=clampK(pt.reduce((a,q)=>a+(q[0]-mx)*(q[1]-my),0)/pt.reduce((a,q)=>a+(q[0]-mx)**2,0),-.12,.12);
+          const y0=pt.reduce((m,q)=>Math.max(m,q[1]-sl*q[0]),-1e9)-.12,dy=y0-o.position.y,lx=o.position.clone();
+          for(const b of scene.children){const p=b.isGroup&&b.children.length===3&&b.children[0].geometry&&b.children[0].geometry.parameters;if(!p||Math.abs(p.height-8)>.01||!(p.width>60)||b.position.distanceTo(lx)>40)continue;
+            const f=new THREE.Vector3(1,0,0).applyQuaternion(b.quaternion).dot(P.fw)<0?-1:1;b.position.y+=dy+sl*b.position.clone().sub(lx).dot(P.fw);b.rotateZ(f*Math.atan(sl));}
+          o.position.y=y0;o.rotateZ(Math.atan(sl));P.lane.y=y0;P.slope=sl;scene.updateMatrixWorld(true);}}
+      const top=o.position.y-.15;let lo=top;
+      for(let i=-4;i<=4;i++)for(const k of [-.49,.49]){const q=new THREE.Vector3(g.width*.498*i/4,0,g.depth*k).applyMatrix4(o.matrixWorld);rc.set(q.setY(top+.1),new THREE.Vector3(0,-1,0));rc.far=25;
+        const h=rc.intersectObjects(scene.children,true).find(h=>h.object!==o&&h.object.isMesh&&!h.object.isInstancedMesh&&h.object.visible);if(h)lo=Math.min(lo,h.point.y);}
+      if(!P.slope&&top-lo>.08){const H=top-lo+.67,w=new THREE.Mesh(new THREE.BoxGeometry(g.width-.1,H,g.depth+1.5),new THREE.MeshStandardMaterial({color:'#b9b6ae',roughness:.95}));w.position.copy(o.position).addScaledVector(P.sd,.8);w.position.y=top+.27-H/2;w.quaternion.copy(o.quaternion);w.receiveShadow=true;w.userData.f1detail='pitbase';scene.add(w);}
+    }catch(e){console.warn('[f1fix] pit base',e);}}
   const ray=new THREE.Raycaster();ray.camera=camera;
   const surfY=(p,def)=>{try{ray.set(new THREE.Vector3(p.x,p.y+6,p.z),new THREE.Vector3(0,-1,0));ray.far=12;
       const hit=ray.intersectObjects(scene.children,true).find(h=>h.object.isMesh&&!h.object.isInstancedMesh&&h.object.visible&&(!h.face||Math.abs(h.face.normal.y)>.5));return hit?hit.point.y+.01:def;}catch(e){return def;}};
   AD={S:1,G0:0,cars:[],simCrew:false,laneName:false,deep:null,homes:'strip',teams,gFront:3.2,gWidth:Math.min(13,sp-.8||13),stripA:1.35,stripB:2.85,
-    frame(i){const O=P.lane.clone().addScaledVector(P.fw,-usable/2+i*sp).addScaledVector(P.sd,boxD);O.y=surfY(O,P.lane.y+.2);return {s0:i,l0:0,O,fw:P.fw.clone(),sd:P.sd.clone()};}};
+    frame(i){const O=P.lane.clone().addScaledVector(P.fw,-usable/2+i*sp).addScaledVector(P.sd,boxD);O.y=surfY(O,P.lane.y+.2);const tl=(d,r)=>{const q=k=>surfY(O.clone().addScaledVector(d,k),O.y);const v=d.clone();v.y=clampK((q(r)-q(-r))/(2*r),-.12,.12);return v;};return {s0:i,l0:0,O,fw:tl(P.fw,3.6),sd:(()=>{const q=k=>surfY(O.clone().addScaledVector(P.sd,k),O.y),a=q(1.5)-q(0),b=q(2.8)-q(1.5),v=P.sd.clone();if(a>.03&&b>.03)v.y=Math.min(.22,(a+b)/2.8);return v;})()};}};
   AD.teamBox={};teams.forEach((t,i)=>AD.teamBox[t.tk]=i);}
 else{
   const C=FAM==='C';
@@ -4713,7 +4789,7 @@ frames.forEach(f=>{const T=f.T,suit=suitOf(T),helm=helmOf(T),belt=new THREE.Colo
   f.figs=[];f.st={state:'idle',car:null,key:null,slow:0,wing:false,old:'M',nw:'M'};
   ROLES.forEach((r,k)=>{const id=f.i*NF+k;const fig={id,f,T,role:r,k,pos:V(),yaw:f.yaw+Math.PI/2,ph:Math.random()*6,mov:0,
       P:{hip:.91,pitch:.03,fL:new THREE.Vector3(.12,0,0),fR:new THREE.Vector3(-.12,0,0),hL:new THREE.Vector3(.27,.84,.04),hR:new THREE.Vector3(-.27,.84,.04),head:0},carry:null};
-    fig.home=homeOf(fig);FW(f,fig.home[0],fig.home[1],0,fig.pos);
+    fig.home=freeSpot(f,homeOf(fig));FW(f,fig.home[0],fig.home[1],0,fig.pos);
     IMs.torso.setColorAt(id,_c.set(suit));IMs.pelvis.setColorAt(id,_c.set(belt));IMs.helmet.setColorAt(id,_c.set(helm));
     for(let j=0;j<8;j++)IMs.limb.setColorAt(id*8+j,_c.set(suit));
     f.figs.push(fig);figs.push(fig);});
@@ -4722,6 +4798,18 @@ frames.forEach(f=>{const T=f.T,suit=suitOf(T),helm=helmOf(T),belt=new THREE.Colo
   for(let j=0;j<4;j++)IMs.blanket.setColorAt(f.i*4+j,_c.set(teamSolid(T)));
   for(let j=0;j<8;j++)IMs.band.setColorAt(f.i*8+j,_c.set(TYRE_C.M));});
 for(const im of Object.values(IMs))if(im.instanceColor)im.instanceColor.needsUpdate=true;
+function freeSpot(f,h){   // F1FIX: nobody waits inside a tyre stack, a blanket set or another person
+  if(!f._ob){const gf=gFront,o=[];const deep=typeof AD==='undefined'?(FAM==='A'?7.2:2.4):AD.deep;const st=typeof AD!=='undefined'&&AD.homes==='strip';
+    for(const sx of [-1,1])o.push([sx*(gWidth/2-1.25),deep!=null?gf+.75:Math.max(AD.stripA||0,gf-.55),.6]);
+    o.push([3.25,gf-.35,.16]);
+    if(deep!=null){for(const du of [-2.2,0,2.2])for(const e of [-.3,.3])o.push([du+e,gf+deep+.6,.38]);for(const du of [-3.4,3.4])o.push([du,gf+1.4,.35]);}
+    for(const s of Object.values((f.T&&f.T.stacks)||{})){const p=V();if(s.l!==undefined)posAt(s.s,s.l,p);else if(s.x!==undefined&&typeof pitPt==='function')pitPt(s.x,0,s.z,p);else continue;
+      p.sub(f.O);o.push([p.dot(f.fw)/S,p.dot(f.sd)/S,.36]);}
+    f._ob=o;f._sp=[];f._bx=st?[AD.stripA,AD.stripB+(FAM==='C'?.05:.35)]:FAM==='A'?[gf+.5,gf+6]:[gf+.35,gf+4.1];}
+  const lim=gWidth/2-.45,ok=(u,w,g)=>Math.abs(u)<=lim&&w>=f._bx[0]-.01&&w<=f._bx[1]+.01&&f._ob.every(q=>Math.hypot(q[0]-u,q[1]-w)>=q[2]+.3)&&f._sp.every(q=>Math.hypot(q[0]-u,q[1]-w)>=g);
+  let best=null;
+  for(const g of [.55,.45,.36]){for(let r=0;r<7&&!best;r+=.12)for(let a=0;a<(r?28:1);a++){const u=h[0]+Math.cos(a*.2244)*r,w=h[1]+Math.sin(a*.2244)*r;if(ok(u,w,g)){best=[u,w];break;}}if(best)break;}
+  best=best||h;f._sp.push(best);return best;}
 function homeOf(fig){   // loose waiting group inside the garage, mostly facing the lane
   const k=fig.k,hsh=(n)=>{const x=Math.sin((fig.f.i*31+k*17+n*7)*12.9898)*43758.5453;return x-Math.floor(x)-.5;};
   if(AD.homes==='A'){const col=k%5,row=Math.floor(k/5);return [-2.6+col*2.15+hsh(1)*.8,gFront+1.0+row*1.45+hsh(2)*.5];}
@@ -5101,6 +5189,7 @@ if(SIMK){let lastT=performance.now();
 K.cars=CARL;K._view=()=>typeof view!=='undefined'?view:null;K.teamBox=AD.teamBox;K._race=()=>typeof race!=='undefined'?race:null;K._step=dt=>FAM==='C'?simStep(dt):FAM==='D'?simRace(dt):null;K._start=()=>typeof startRace==='function'&&startRace();K._cam=()=>({camera,controls:typeof controls!=='undefined'?controls:null});K.frames=frames;K.figs=figs;K.stats={family:FAM,teams:NT,figures:NFIG,scale:S};
 console.info('[pit-kit] v1.1 on',FAM,NT,'teams',NFIG,'crew');
 })();
+try{if(window.F1STEADY&&typeof controls!=='undefined'&&controls&&controls.target)F1STEADY.dist=()=>camera.position.distanceTo(controls.target);}catch(e){}
 /*F1PITKIT END*/
 </script>
 

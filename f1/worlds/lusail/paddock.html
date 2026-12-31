@@ -2248,6 +2248,65 @@ body.night .pill.amber{color:#8A1538}
 
   <div id="loading"><div><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M3 18c3-1 4-5 7-9s6-5 11-5" stroke="#ff9466" stroke-width="2.6" stroke-linecap="round"/></svg>Switching on the floodlights…</div></div>
 </div>
+<!-- F1STEADY:BEGIN -->
+<script type="module">
+/* F1STEADY v1 — keeps the picture steady while you move:
+   1. shadow edges no longer crawl, and shadows fade out instead of ending in a hard line
+   2. moving crowds, cars and boats are never skipped because of an out-of-date size
+   3. finer depth on wide views, so road, kerb and ground layers stop flickering  */
+import * as THREE from 'three';
+const C = THREE.ShaderChunk, K = window.F1STEADY = { on: !/[?&]steady=off\b/.test(location.search), fade: false, inst: 0, dyn: 0 };
+if (K.on) {
+  // fade the last part of the shadow area
+  const a = 'return shadow;', b = C.shadowmap_pars_fragment, i = b.indexOf(a), j = b.indexOf('float getShadow(');
+  if (i > 0 && j > 0 && j < i) {
+    C.shadowmap_pars_fragment = b.slice(0, i) + 'vec2 f1e = abs( shadowCoord.xy - .5 ); shadow = mix( shadow, 1.0, smoothstep( .40, .495, max( f1e.x, f1e.y ) ) );\n\t\t' + b.slice(i); K.fade = true;
+  }
+  const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Vector3(), _u = new THREE.Vector3(0, 1, 0), BIG = 1e6;
+  const step = Math.log(1.3);
+  function steadySun(l) {
+    const s = l.shadow, c = s.camera; if (!c.isOrthographicCamera) return;
+    // size: a few fixed steps, with some give so it does not flip back and forth
+    const want = Math.max(c.right, c.top) * 1.12, had = l.userData.f1half;
+    let half = Math.exp(Math.ceil(Math.log(want) / step - 1e-6) * step);
+    if (had && had >= want && had <= want * 1.75) half = had;
+    l.userData.f1half = half;
+    if (c.right !== half || c.top !== half || c.left !== -half || c.bottom !== -half) { c.left = c.bottom = -half; c.right = c.top = half; c.updateProjectionMatrix(); }
+    // position: whole shadow pixels, measured the way the light looks at the ground
+    _p.setFromMatrixPosition(l.matrixWorld); _q.setFromMatrixPosition(l.target.matrixWorld);
+    _m.lookAt(_p, _q, _u); const e = _m.elements, px = half * 2 / s.mapSize.x;
+    const x = _p.x * e[0] + _p.y * e[1] + _p.z * e[2], y = _p.x * e[4] + _p.y * e[5] + _p.z * e[6];
+    const dx = Math.round(x / px) * px - x, dy = Math.round(y / px) * px - y;
+    const ox = e[0] * dx + e[4] * dy, oy = e[1] * dx + e[5] * dy, oz = e[2] * dx + e[6] * dy;
+    for (const o of [l, l.target]) { const w = o.matrixWorld.elements; w[12] += ox; w[13] += oy; w[14] += oz; }
+  }
+  const S = new WeakMap();
+  function scan(st, scene) {
+    st.suns.length = 0; st.im.length = 0;
+    scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) st.suns.push(o); else if (o.isInstancedMesh && o.frustumCulled && !o.userData.f1tree) st.im.push(o); });
+    K.inst = st.im.length;
+  }
+  const prev = THREE.Scene.prototype.onBeforeRender;
+  THREE.Scene.prototype.onBeforeRender = function (r, scene, camera, target) {
+    if (prev) prev.call(this, r, scene, camera, target);
+    let st = S.get(this); if (!st) S.set(this, st = { n: 0, suns: [], im: [] });
+    if (st.n++ % 45 === 0) scan(st, this);
+    for (const l of st.suns) if (l.visible) steadySun(l);
+    for (const o of st.im) {
+      const v = o.instanceMatrix.version + o.count / 1e6, h = o.userData.f1v;
+      if (h === undefined) { o.boundingSphere = null; o.userData.f1v = v; o.userData.f1c = 0; continue; }
+      if (h !== v) { o.userData.f1v = v; if (++o.userData.f1c > 1) { if (!o.boundingSphere || o.boundingSphere.radius !== BIG) { o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), BIG); K.dyn++; } } else o.boundingSphere = null; }
+      else if (o.boundingSphere && o.boundingSphere.radius < 0 && o.count) o.boundingSphere = null;
+    }
+    if (camera.isPerspectiveCamera && st.suns.length) {
+      if (camera.userData.f1near === undefined) camera.userData.f1near = camera.near;
+      const n0 = camera.userData.f1near, d = K.dist ? K.dist() : 0, n = Math.max(n0, Math.min(60, d * .015));
+      if (Math.abs(n - camera.near) > camera.near * .08) { camera.near = n; camera.updateProjectionMatrix(); }
+    }
+  };
+}
+</script>
+<!-- F1STEADY:END -->
 <script type="module">
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
@@ -3288,8 +3347,10 @@ const COMPCOL={S:'#E8423A',M:'#F2C230',H:'#F4F2EE',I:'#2FA84F',W:'#2F6FD6'};
   {const s=(PIR_S0+PIR_S1)/2,w=PIR_S1-PIR_S0;PB.box(w-1,GAR_H,.2,s,0,GAR_B-.75,'#f2d100');PB.box(w-1,1.2,.22,s,GAR_H-1.4,GAR_B-.8,'#111111');PB.box(w-.8,.04,GDEP-2,s,.18,GMID,'#cfcac2');
     ['H','M','S'].forEach((c,k)=>{const ss=s-5+k*5;for(let r=0;r<3;r++){const l=26.6+r*2.2;PB.box(1.7,1.5,1.7,ss,0,l,'#2f2f33');PB.box(1.72,.15,1.72,ss,1.12,l,COMPCOL[c]);PB.box(1.72,.06,1.72,ss,1.5,l,'#3d3d42');}});
     pitProxy(w-1,GAR_H,GDEP-1,s,0,GMID+.5,{type:'pirelli'});}
-  // service road, lamps
-  PB.box(BU1-BU0+60,.06,5,(BU0+BU1)/2+20,.12,36.5,'#c4bdb2');for(let s=BU0;s<BU1+50;s+=6)PB.box(2.6,.02,.18,s,.19,36.5,'#f4f1ea');
+  // service road, lamps. F1FIX: the road follows the curve and is solid down to the ground (it was one long straight slab, so people looked like they were flying)
+  {const m=new THREE.MeshStandardMaterial({color:'#c4bdb2',roughness:.9,side:THREE.DoubleSide}),a=BU0-10,b=BU1+50,o=s=>40.9;
+    ribbon(a,b,2,s=>[33.2,o(s)],()=>[.18,.18],m);ribbon(a,b,2,s=>[o(s),o(s)+.02],()=>[.18,-9],m);ribbon(a,b,2,()=>[33.2,33.22],()=>[.18,-9],m);
+    for(const s of [a,b])ribbon(s,s+.05,1,()=>[33.2,o(s)],()=>[-9,-9],m);}for(let s=BU0;s<BU1+50;s+=6)PB.box(2.6,.02,.18,s,.19,36.5,'#f4f1ea');
   const lampPts=[];for(let s=BU0+6;s<BU1+40;s+=24){PB.box(.18,6,.18,s,0,39.6,'#6f6963');PLT.box(1,.22,.5,s,6,39.2,'#fff2d6');posAt(s,39.2,_bp);lampPts.push([_bp.x,_bp.y+5.8,_bp.z]);}
   addGlowPoints(lampPts,'#ffe2a6',7,.9);
   // team trucks parked behind the paddock building
@@ -3362,14 +3423,14 @@ GARAGE_ORDER.forEach((tk,i)=>{const T=TEAMS[tk];T.idx=i;T.crew=[];T.boxS=garageS
   T.engineers=[0,1,2].map(k=>person({s:sb-2.8+k*2.8,w:10.7,y:.8,ry:0,look:'lane',seated:true,c1:lum(T.c[1])>.8?'#2c2c2c':T.c[1],c2:SKIN[(i+k)%5],kind:'engineer',team:tk,label:['Race engineer','Head of strategy','Race engineer'][k]}));});
 const FIA_T={name:'FIA',c:['#1f3f8f','#ffffff','#8A1538']},PIR_T={name:'Pirelli',c:['#f2d100','#111111','#d8463c']};
 for(let k=0;k<3;k++){const hs=(FIA_S0+PIT_BOX0)/2-2.5+k*2.5,hw=27.5+k*.7;person({s:hs,w:hw,hs,hw,c1:'#1f3f8f',c2:SKIN[k],kind:'fia',team:'fia',label:['FIA scrutineer','Weighbridge official','FIA technical delegate'][k]});}
-for(let k=0;k<3;k++){const hs=(PIR_S0+PIR_S1)/2-4+k*4,hw=30.4;person({s:hs,w:hw,hs,hw,c1:'#111111',c2:'#f2d100',kind:'pirelli',team:'pirelli',label:['Pirelli tyre fitter','Pirelli tyre engineer','Pirelli tyre fitter'][k]});}
+for(let k=0;k<3;k++){const hs=(PIR_S0+PIR_S1)/2+[-2.5,2.5,7][k],hw=28.6;person({s:hs,w:hw,hs,hw,c1:'#111111',c2:'#f2d100',kind:'pirelli',team:'pirelli',label:['Pirelli tyre fitter','Pirelli tyre engineer','Pirelli tyre fitter'][k]});}
 // tyre technicians wheeling sets between the Pirelli bay and the garages on the service road
 const MOVERS=[];
 const cartIM=new THREE.InstancedMesh((()=>{const parts=[];const bx=(w,h,d,x,y,z)=>{const g=new THREE.BoxGeometry(w,h,d);g.translate(x,y,z);parts.push(g.toNonIndexed());};
   bx(1.3,.12,1.3,0,.26,0);bx(.1,1.3,1.2,0,.26,-.72);for(const [x,z] of [[.5,.5],[.5,-.5],[-.5,.5],[-.5,-.5]])bx(.14,.26,.14,x,0,z);return mergeGeometries(parts);})(),clay('#8d877f'),11);
 cartIM.castShadow=true;cartIM.frustumCulled=false;scene.add(cartIM);
 [0,2,3,5,6,8,9,10,1,4,7].forEach((ti,k)=>{const tk=GARAGE_ORDER[ti],T=TEAMS[tk];const gs=garageS(ti)+3.2,ps=(PIR_S0+PIR_S1)/2+(k%3-1)*2.6;
-  const path=[[gs,32.2],[gs,35.4],[ps-1.2,35.4],[ps-1.2,32.6],[ps+1.2,32.6],[ps+1.2,37.8],[gs+1.8,37.8],[gs+1.8,32.2]];
+  const path=[[gs,32.2],[gs,35.4],[ps-1.2,35.4],[ps-1.2,34.4],[ps+1.2,34.4],[ps+1.2,37.8],[gs+1.8,37.8],[gs+1.8,32.2]];
   MOVERS.push({k,team:tk,path,u:rnd()*7,wait:rr(0,8),spd:rr(1.6,2.1),tyres:[0,1,2,3].map(()=>tyreAlloc('M')),s:gs,w:32.2,id:k,
     pusher:person({kind:'mech',team:tk,c1:suitOf(T),c2:SKIN[k%5],label:'Tyre technician · trolley'})});});
 // paddock walkers by the hospitality units and on the service road
@@ -3841,7 +3902,7 @@ function updatePeople(dt,now){
   cartIM.instanceMatrix.needsUpdate=true;
   for(const p of PEOPLE){
     if(p.kind==='walker'&&Math.hypot(p.ts-p.s,p.tw-p.w)<.2){p.wait-=dt;if(p.wait<=0){if(p.lane)p.ts=clamp(p.s+rr(-30,30),BU0,BU1);else p.ts=clamp(p.s+rr(-25,25),-182,-18);p.wait=rr(2,8);}}
-    if((p.kind==='fia'||p.kind==='pirelli')&&Math.hypot(p.ts-p.s,p.tw-p.w)<.1){p.wait-=dt;if(p.wait<=0){p.ts=p.hs+rr(-2,2);p.tw=p.hw+rr(-1,1);p.wait=rr(3,8);}}
+    if((p.kind==='fia'||p.kind==='pirelli')&&Math.hypot(p.ts-p.s,p.tw-p.w)<.1){p.wait-=dt;if(p.wait<=0){const pir=p.kind==='pirelli';p.ts=p.hs+(pir?rr(-.8,.8):rr(-2,2));p.tw=p.hw+(pir?rr(-2,2):rr(-1,1));p.wait=rr(3,8);}}
     if(p.kind!=='mech'){const ds=p.ts-p.s,dw=p.tw-p.w,d=Math.hypot(ds,dw);const spd=p.kind==='crew'?(p.fast?7.5:p.workSpd?5.4:3.6):p.spd;
       if(d>.02){const st=Math.min(d,spd*dt);p.s+=ds/d*st;p.w+=dw/d*st;p.moving=d>.05;if(d>.08)p.ry=Math.atan2(-dw,ds);}else p.moving=false;
       if(!p.moving&&p.look){if(p.look==='lane')p.ry=Math.PI/2;else p.ry=Math.atan2(-(p.look[1]-p.w),p.look[0]-p.s);}}
@@ -5210,7 +5271,7 @@ frames.forEach(f=>{const T=f.T,suit=suitOf(T),helm=helmOf(T),belt=new THREE.Colo
   f.figs=[];f.st={state:'idle',car:null,key:null,slow:0,wing:false,old:'M',nw:'M'};
   ROLES.forEach((r,k)=>{const id=f.i*NF+k;const fig={id,f,T,role:r,k,pos:V(),yaw:f.yaw+Math.PI/2,ph:Math.random()*6,mov:0,
       P:{hip:.91,pitch:.03,fL:new THREE.Vector3(.12,0,0),fR:new THREE.Vector3(-.12,0,0),hL:new THREE.Vector3(.27,.84,.04),hR:new THREE.Vector3(-.27,.84,.04),head:0},carry:null};
-    fig.home=homeOf(fig);FW(f,fig.home[0],fig.home[1],0,fig.pos);
+    fig.home=freeSpot(f,homeOf(fig));FW(f,fig.home[0],fig.home[1],0,fig.pos);
     IMs.torso.setColorAt(id,_c.set(suit));IMs.pelvis.setColorAt(id,_c.set(belt));IMs.helmet.setColorAt(id,_c.set(helm));
     for(let j=0;j<8;j++)IMs.limb.setColorAt(id*8+j,_c.set(suit));
     f.figs.push(fig);figs.push(fig);});
@@ -5219,6 +5280,18 @@ frames.forEach(f=>{const T=f.T,suit=suitOf(T),helm=helmOf(T),belt=new THREE.Colo
   for(let j=0;j<4;j++)IMs.blanket.setColorAt(f.i*4+j,_c.set(teamSolid(T)));
   for(let j=0;j<8;j++)IMs.band.setColorAt(f.i*8+j,_c.set(TYRE_C.M));});
 for(const im of Object.values(IMs))if(im.instanceColor)im.instanceColor.needsUpdate=true;
+function freeSpot(f,h){   // F1FIX: nobody waits inside a tyre stack, a blanket set or another person
+  if(!f._ob){const gf=gFront,o=[];const deep=typeof AD==='undefined'?(FAM==='A'?7.2:2.4):AD.deep;const st=typeof AD!=='undefined'&&AD.homes==='strip';
+    for(const sx of [-1,1])o.push([sx*(gWidth/2-1.25),deep!=null?gf+.75:Math.max(AD.stripA||0,gf-.55),.6]);
+    o.push([3.25,gf-.35,.16]);
+    if(deep!=null){for(const du of [-2.2,0,2.2])for(const e of [-.3,.3])o.push([du+e,gf+deep+.6,.38]);for(const du of [-3.4,3.4])o.push([du,gf+1.4,.35]);}
+    for(const s of Object.values((f.T&&f.T.stacks)||{})){const p=V();if(s.l!==undefined)posAt(s.s,s.l,p);else if(s.x!==undefined&&typeof pitPt==='function')pitPt(s.x,0,s.z,p);else continue;
+      p.sub(f.O);o.push([p.dot(f.fw)/S,p.dot(f.sd)/S,.36]);}
+    f._ob=o;f._sp=[];f._bx=st?[AD.stripA,AD.stripB+(FAM==='C'?.05:.35)]:FAM==='A'?[gf+.5,gf+6]:[gf+.35,gf+4.1];}
+  const lim=gWidth/2-.45,ok=(u,w,g)=>Math.abs(u)<=lim&&w>=f._bx[0]-.01&&w<=f._bx[1]+.01&&f._ob.every(q=>Math.hypot(q[0]-u,q[1]-w)>=q[2]+.3)&&f._sp.every(q=>Math.hypot(q[0]-u,q[1]-w)>=g);
+  let best=null;
+  for(const g of [.55,.45,.36]){for(let r=0;r<7&&!best;r+=.12)for(let a=0;a<(r?28:1);a++){const u=h[0]+Math.cos(a*.2244)*r,w=h[1]+Math.sin(a*.2244)*r;if(ok(u,w,g)){best=[u,w];break;}}if(best)break;}
+  best=best||h;f._sp.push(best);return best;}
 function homeOf(fig){   // loose waiting group inside the garage, mostly facing the lane
   const k=fig.k,hsh=(n)=>{const x=Math.sin((fig.f.i*31+k*17+n*7)*12.9898)*43758.5453;return x-Math.floor(x)-.5;};
   if(FAM==='A'){const col=k%5,row=Math.floor(k/5);return [-2.6+col*2.15+hsh(1)*.8,gFront+1.0+row*1.45+hsh(2)*.5];}
@@ -5510,6 +5583,7 @@ if(typeof updateCamera==='function'&&typeof view!=='undefined'&&typeof selCar===
 K.frames=frames;K.figs=figs;K.others=others;K.stats={family:FAM,teams:NT,figures:NFIG,scale:S};
 console.info('[pit-kit] v1.2 on',FAM,NT,'teams',NFIG,'crew',others.length,'other people');
 })();
+try{if(window.F1STEADY&&typeof controls!=='undefined'&&controls&&controls.target)F1STEADY.dist=()=>camera.position.distanceTo(controls.target);}catch(e){}
 /*F1PITKIT END*/
 </script>
 </body>
