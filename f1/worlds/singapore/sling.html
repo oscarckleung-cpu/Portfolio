@@ -3513,8 +3513,8 @@ function placeCars(){
     if (c.mode === 'pitlane') p = along(c.s, pitLat(c.s));
     else if (c.mode === 'parked'){ const ps = PIT0 + 60 + (c.finPos || 1) * 8; p = along(ps, pitLat(ps)); }
     else p = along(c.s, c.lat);
-    c.g.position.set(p.x, p.y + .19, p.z); c.g.rotation.y = Math.atan2(p.tx, p.tz);
-    const p2 = trackAt(c.s + 3), p1 = trackAt(c.s - 3); c.inner.rotation.x = -Math.atan2(p2.y - p1.y, 6);
+    const y2 = trackAt(c.s + 1.84).y, y1 = trackAt(c.s - 1.73).y; // F1FIX5: two separate heights (the slope was always 0 before)
+    c.g.position.set(p.x, y1 + (y2 - y1) * 1.73 / 3.57 + .19, p.z); c.g.rotation.y = Math.atan2(p.tx, p.tz); c.inner.rotation.x = -Math.atan2(y2 - y1, 3.57);
     c.rl.visible = weather.wet && (time * 4 % 1) < .5;
   }
 }
@@ -4735,7 +4735,10 @@ if(FAM==='E'){const okCar=typeof makeF1Body==='function'&&typeof makeF1Wheel==='
   for(const f of frames){const c={i:f.i,team:f.tk,pk:null,stops:0,first:'',last:f.T.name,inPit:false,pitPhase:null,newTyre:'S',oldTyre:'M',g:null,wheels:[]};
     if(okCar&&WF){try{const g=new THREE.Group();const body=new THREE.Mesh(makeF1Body(THREE,mergeGeometries,f.T.c.slice(0,3)),carMatE);g.add(body);
         for(const q of F1_WHEELS){const w=new THREE.Mesh(q[3]?WF:WR,wMat);w.position.set(q[0],q[1],q[2]);g.add(w);c.wheels.push(w);}
-        g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;tag(m);}});g.position.copy(f.O);g.rotation.y=f.yaw;g.scale.setScalar(S);scene.add(g);c.g=g;c.y0=f.O.y;}catch(e){console.warn('[pit-kit] show car',e);}}
+        g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;tag(m);}});g.position.copy(f.O);g.rotation.y=f.yaw;g.scale.setScalar(S);{ /* F1FIX5: the show car stands on the lane with all four wheels, also where the lane slopes */
+          const z=f.fw.clone().setY(0).normalize(),x=new THREE.Vector3(z.z,0,-z.x),rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0);rc.camera=camera;rc.far=6;scene.updateMatrixWorld(true);
+          const h=(a,b)=>{const p=f.O.clone().addScaledVector(z,a*S).addScaledVector(x,b*S);p.y=f.O.y+3;rc.set(p,dn);const q=rc.intersectObjects(scene.children,true).find(h=>h.object.isMesh&&!h.object.isInstancedMesh&&h.object.visible&&!(h.object.userData.f1detail&&h.object.userData.f1detail!=='pitbase')&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.9)&&(!h.face||Math.abs(h.face.normal.y)>.5));return q?q.point.y:f.O.y;};
+          try{const a1=h(1.72,.78),a2=h(1.72,-.78),b1=h(-1.62,.78),b2=h(-1.62,-.78),F=(a1+a2)/2,B=(b1+b2)/2;if(Math.max(a1,a2,b1,b2)-Math.min(a1,a2,b1,b2)<1.2*S){g.rotation.set(-Math.atan2(F-B,3.34*S),f.yaw,Math.atan2((a1+b1-a2-b2)/2,1.56*S),'YXZ');g.position.y=B+(F-B)*1.62/3.34+.01;}}catch(e){}}scene.add(g);c.g=g;c.y0=g.position.y;}catch(e){console.warn('[pit-kit] show car',e);}}
     CARL.push(c);}
   let next=6+Math.random()*8,busy=null,forceI=null;
   function practice(dt){next-=dt;
@@ -4777,5 +4780,6 @@ console.info('[pit-kit] v1.1 on',FAM,NT,'teams',NFIG,'crew');
 try{if(window.F1STEADY&&typeof controls!=='undefined'&&controls&&controls.target){F1STEADY.dist=()=>camera.position.distanceTo(controls.target);F1STEADY.tgt=()=>controls.target;F1STEADY.ctl=controls;}}catch(e){}
 /*F1PITKIT END*/
 </script>
+<!-- F1FIX5 cars -->
 </body>
 </html>

@@ -3582,8 +3582,8 @@ const COMPCOL={S:'#E8423A',M:'#F2C230',H:'#F4F2EE',I:'#2FA84F',W:'#2F6FD6'};
     PGL.box(3.2,1.8,.08,s-3.2,3.4,zb-.15,'#4a6b8a');PGL.box(3.2,1.8,.08,s+.6,3.4,zb-.15,'#4a6b8a');
     for(const sd of [-1,1]){const ss=s+sd*(GAR_W/2-1.2);PB.box(6,.08,1.3,ss,1.0,30.8,'#8d8a87');PB.box(6,.08,1.3,ss,2.1,30.8,'#8d8a87');for(const d of [-3,3])PB.box(.08,2.8,1.3,ss+d,0,30.8,'#77726d');}
     PB.box(.6,1.6,.6,s+5.6,0,25.6,'#3a3633');PGL.box(.05,.35,.5,s+5.6,1.3,25.28,'#61d0b4');
-    PB.box(1.1,.6,.35,s-1.8,0,30,'#cbc6c0');PB.box(1.1,.6,.35,s+1.7,0,30,'#cbc6c0');
-    const ch=new THREE.Mesh(teamBodyGeo(tk),carBodyMat);posAt(s,30,ch.position);ch.position.y+=.62;ch.rotation.y=headAt(s)-Math.PI/2;ch.scale.setScalar(CS);ch.castShadow=true;scene.add(ch);
+    PB.box(1.1,.6,.35,s-1.8,0,28.3,'#cbc6c0');PB.box(1.1,.6,.35,s+1.7,0,28.3,'#cbc6c0');
+    const ch=new THREE.Mesh(teamBodyGeo(tk),carBodyMat);posAt(s,28.3,ch.position);ch.position.y+=.62;ch.rotation.y=headAt(s)-Math.PI/2;ch.scale.setScalar(CS);ch.castShadow=true;scene.add(ch);
     const pl=new THREE.Mesh(new THREE.PlaneGeometry(12,GAR_W+2),poolMat);posAt(s,GAR_F-4,pl.position);pl.position.y+=.5;pl.rotation.set(-Math.PI/2,headAt(s),0,'YXZ');pl.renderOrder=4;scene.add(pl);
     pitProxy(GAR_W-1,GAR_H,GDEP-1,s,0,GMID+.5,{type:'garage',team:tk});
     garages.push({team:tk,s,k:i,busy:0});});
@@ -4830,6 +4830,12 @@ function buildSheet(){$('stabs').addEventListener('click',e=>{const b=e.target.c
 /* =====================================================================
    PER-FRAME CAR POSES
    ===================================================================== */
+/* F1FIX5: the car takes the slope and the bank of the road under its own four wheels */
+const F1SEAT = (() => { const q = { x: 0, y: 0, z: 0 };
+  return (root, s, lat, yaw, y0) => { const F = 1.72 * CS, B = 1.62 * CS, W = .78 * CS, i = idxOf(s), sn = Math.sin(yaw), cs = Math.cos(yaw),
+    fs = sn * TX[i] + cs * TZ[i], fl = sn * RXv[i] + cs * RZv[i], ws = cs * TX[i] - sn * TZ[i], wl = cs * RXv[i] - sn * RZv[i], h = (a, b) => posAt(s + a * fs + b * ws, lat + a * fl + b * wl, q).y,
+    a1 = h(F, W), a2 = h(F, -W), b1 = h(-B, W), b2 = h(-B, -W), f = (a1 + a2) / 2, b = (b1 + b2) / 2;
+    root.rotation.set(-Math.atan2(f - b, F + B), yaw, Math.atan2((a1 + b1 - a2 - b2) / 2, 2 * W), 'YXZ'); root.position.y += b + (f - b) * B / (F + B) - y0; }; })();
 function updateCarPoses(dt,t){
   for(const c of cars){const m=c.model;if(c.status==='gone'){m.root.visible=false;continue;}const i=idxOf(c.s);
     posAt(c.s,c.lat,_v);
@@ -4841,7 +4847,7 @@ function updateCarPoses(dt,t){
     m.root.position.set(_v.x,_v.y+.22,_v.z);
     m.hid=false;if(c.inPit&&c.pitPhase==='stop'&&c.pitRec){const R=c.pitRec,T2=R.statT;m.root.position.y+=.13*CS*smooth(.1,.3,T2)*(1-smooth(R.statDur-.3,R.statDur-.1,T2));m.hid=T2>.36&&T2<.72;}
     const pitch=PITCH[i]*.9;
-    m.root.rotation.set(-pitch,yaw,0,'YXZ');
+    m.root.rotation.set(-pitch,yaw,0,'YXZ');if(!c.inPit)F1SEAT(m.root,c.s,c.lat,yaw,_v.y);
     m.body.position.y=clamp(-c.squat*.005,-.1,.1);m.body.rotation.x=clamp(c.squat*.001,-.035,.035);
     // 2026 active aero: straight mode opens the wings on Koval Lane and the Strip
     const sm=inAero(c.s)&&race.flag==='green'&&race.sc===0&&!c.inPit&&WX.wet<.3&&c.status==='run';
@@ -4856,7 +4862,7 @@ function updateCarPoses(dt,t){
         spray.emit(_v.x-TX[i]*2.2*CS+rx*side*.8*CS+rr(-.4,.4),_v.y+.8,_v.z-TZ[i]*2.2*CS+rz*side*.8*CS+rr(-.4,.4),-TX[i]*c.v*.16+rr(-1.5,1.5),rr(.8,2.6),-TZ[i]*c.v*.16+rr(-1.5,1.5),rr(.7,1.3),rr(2.5,4.5)*(.5+wet*.6));}}
   }
   // Safety Car
-  if(sc.active){posAt(sc.s,sc.lat,_v);const a2=posAt(sc.s+3,sc.lat,V2);scCar.root.position.set(_v.x,_v.y+.22,_v.z);scCar.root.rotation.set(-PITCH[idxOf(sc.s)]*.9,Math.atan2(a2.x-_v.x,a2.z-_v.z),0,'YXZ');
+  if(sc.active){posAt(sc.s,sc.lat,_v);const a2=posAt(sc.s+3,sc.lat,V2);scCar.root.position.set(_v.x,_v.y+.22,_v.z);scCar.root.rotation.set(-PITCH[idxOf(sc.s)]*.9,Math.atan2(a2.x-_v.x,a2.z-_v.z),0,'YXZ');F1SEAT(scCar.root,sc.s,sc.lat,Math.atan2(a2.x-_v.x,a2.z-_v.z),_v.y);
     scCar.barMat.emissiveIntensity=Math.sin(t*16)>0?3:.3;}
 }
 function desiredLatPeek(c){return c.status==='stop'?c.lat:clamp(lerp(c.lat,desiredLat(c),.25),-30,30);}
@@ -5840,5 +5846,6 @@ console.info('[pit-kit] v1.2 on',FAM,NT,'teams',NFIG,'crew',others.length,'other
 try{if(window.F1STEADY&&typeof controls!=='undefined'&&controls&&controls.target){F1STEADY.dist=()=>camera.position.distanceTo(controls.target);F1STEADY.tgt=()=>controls.target;F1STEADY.ctl=controls;}}catch(e){}
 /*F1PITKIT END*/
 </script>
+<!-- F1FIX5 cars -->
 </body>
 </html>

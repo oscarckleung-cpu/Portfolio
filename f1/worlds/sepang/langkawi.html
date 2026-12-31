@@ -2810,7 +2810,9 @@ ribbon(0,L,DS*3,()=>[-HALF+.3,-HALF+.9],()=>[.3,.3],matLine);
 {
   const matG=new THREE.MeshStandardMaterial({color:'#dccb9f',roughness:1,vertexColors:true});
   const g1=new THREE.Color('#d9c79a'),g2=new THREE.Color('#cdb98a');
-  for(const g of GRAVEL){ribbon(g.from,g.to,3,(s)=>{const w=smooth(0,30,dS(g.from,s))*smooth(0,30,dS(s,g.to));const o=HALF+3.5,e=HALF+3.5+w*34+1;return g.side>0?[o,e]:[-e,-o];},()=>[.12,.05],matG,(s,k)=>[(k%3)?g1:g2]);}
+  const f1room=(s,side,o,e)=>{const q={x:0,y:0,z:0},m=(HALF+3.2)**2,r=(e+HALF+4)**2,near=[];posAt(s,0,q);for(let i=0;i<N;i+=2){const a=PX[i]-q.x,b=PZ[i]-q.z,d=a*a+b*b;if(d<r&&Math.abs(dS(s,i*DS))>o+14)near.push(i);} // F1FIX5: gravel stops before the next leg of the lap
+    for(let l=o;near.length&&l<e;l+=1){posAt(s,side*Math.min(e,l+1),q);for(const i of near){if(Math.abs(dS(s,i*DS))<l+14)continue;const a=PX[i]-q.x,b=PZ[i]-q.z;if(a*a+b*b<m)return l;}}return e;};
+  for(const g of GRAVEL){ribbon(g.from,g.to,3,(s)=>{const w=smooth(0,30,dS(g.from,s))*smooth(0,30,dS(s,g.to));const o=HALF+3.5,e=f1room(s,g.side,o,HALF+3.5+w*34+1);return g.side>0?[o,e]:[-e,-o];},()=>[.12,.05],matG,(s,k)=>[(k%3)?g1:g2]);}
 }
 /* nothing solid on the road: true when a spot is clear of every part of the lap */
 const offRoad=(x,z)=>{const m=(HALF+2.5)**2;for(let i=0;i<N;i+=2){const a=PX[i]-x,b=PZ[i]-z;if(a*a+b*b<m)return false;}return true;};
@@ -3488,7 +3490,8 @@ const smokeEmitters=[];const lanterns=[];
 addGlowPoints(villageWindows,'#ffd88f',5,.9);
 // marshal posts with flags (yellow when incident)
 const marshals=[];
-function marshalPost(s,side,lat){const g=new THREE.Group();onTrack(g,s,side*lat,0,true);
+function marshalPost(s,side,lat){{const q={x:0,y:0,z:0},ok=l=>{for(const a of [-4,0,4])for(const b of [-4,0,4]){posAt(s+a,side*(l+b),q);if(!offRoad(q.x,q.z))return false;}return true;};for(let k=0;k<30;k++){const l=lat+(k%2?1:-1)*Math.ceil(k/2)*2;if(l>=HALF+8&&ok(l)){lat=l;break;}}} /* F1FIX5: never on another leg of the lap */
+  const g=new THREE.Group();onTrack(g,s,side*lat,0,true);
   box(3,2.6,3,clay('#f2f2f2'),0,1.3,0,g);box(3.4,.3,3.4,clay('#e5484d'),0,2.75,0,g);
   const fig=new THREE.Group();fig.position.set(side*-2.6,0,1.5);g.add(fig);
   box(.8,1.6,.6,clay('#ff7a00'),0,.8,0,fig);const hd=new THREE.Mesh(new THREE.SphereGeometry(.34,6,4),clay('#f0c9a8'));hd.position.y=1.95;fig.add(hd);
@@ -4591,6 +4594,12 @@ function buildSheet(){$('stabs').addEventListener('click',e=>{const b=e.target.c
 /* =====================================================================
    PER-FRAME CAR POSES
    ===================================================================== */
+/* F1FIX5: the car takes the slope and the bank of the road under its own four wheels */
+const F1SEAT = (() => { const q = { x: 0, y: 0, z: 0 };
+  return (root, s, lat, yaw, y0) => { const F = 1.72 * CS, B = 1.62 * CS, W = .78 * CS, i = idxOf(s), sn = Math.sin(yaw), cs = Math.cos(yaw),
+    fs = sn * TX[i] + cs * TZ[i], fl = sn * RXv[i] + cs * RZv[i], ws = cs * TX[i] - sn * TZ[i], wl = cs * RXv[i] - sn * RZv[i], h = (a, b) => posAt(s + a * fs + b * ws, lat + a * fl + b * wl, q).y,
+    a1 = h(F, W), a2 = h(F, -W), b1 = h(-B, W), b2 = h(-B, -W), f = (a1 + a2) / 2, b = (b1 + b2) / 2;
+    root.rotation.set(-Math.atan2(f - b, F + B), yaw, Math.atan2((a1 + b1 - a2 - b2) / 2, 2 * W), 'YXZ'); root.position.y += b + (f - b) * B / (F + B) - y0; }; })();
 function updateCarPoses(dt,t){
   for(const c of cars){const m=c.model;const i=idxOf(c.s);
     posAt(c.s,c.lat,_v);
@@ -4603,7 +4612,7 @@ function updateCarPoses(dt,t){
     const jack=c.inPit&&c.pitPhase==='stop'?.13*smooth(.1,.3,c.statT)*(1-smooth(c.statDur-.3,c.statDur-.1,c.statT)):0;
     m.root.position.set(_v.x,_v.y+.28+lift*CS*.5+jack*CS,_v.z);
     const pitch=PITCH[i];
-    m.root.rotation.set(-pitch,yaw,0,'YXZ');
+    m.root.rotation.set(-pitch,yaw,0,'YXZ');if(!c.inPit)F1SEAT(m.root,c.s,c.lat,yaw,_v.y);
     m.body.position.y=clamp(-c.squat*.006,-.12,.14);m.body.rotation.x=clamp(c.squat*.0012,-.04,.04);
     // wheel spin
     // active aero: flatten wings on straights
@@ -5603,5 +5612,6 @@ console.info('[pit-kit] v1.2 on',FAM,NT,'teams',NFIG,'crew',others.length,'other
 try{if(window.F1STEADY&&typeof controls!=='undefined'&&controls&&controls.target){F1STEADY.dist=()=>camera.position.distanceTo(controls.target);F1STEADY.tgt=()=>controls.target;F1STEADY.ctl=controls;}}catch(e){}
 /*F1PITKIT END*/
 </script>
+<!-- F1FIX5 cars -->
 </body>
 </html>

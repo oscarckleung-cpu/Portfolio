@@ -3815,6 +3815,11 @@ function startSession(sess){
   tcarMesh.instanceColor.needsUpdate = true; streakMesh.instanceColor.needsUpdate = true;
 }
 const curvAtS = s => trackCurv[Math.floor(((s/trackLen)%1+1)%1*TN) % TN];
+/* F1FIX5: cars on track take the slope of the road under their own four wheels */
+const F1TILT = (x, z, ang, s, f, b, w) => { const n = trackPts.length, st = trackLen / n, i0 = Math.round(s / st), r = Math.ceil(12 / st), sn = Math.sin(ang), cs = Math.cos(ang), P = i => trackPts[(i % n + n) % n];
+  const h = (a, c) => { const X = x + sn * a + cs * c, Z = z + cs * a - sn * c; let best = 1e9, k = i0; for (let j = i0 - r; j <= i0 + r; j++){ const q = P(j), d = (q.x - X) ** 2 + (q.z - Z) ** 2; if (d < best){ best = d; k = j; } }
+    const p = P(k), u = P(k - 1), v = P(k + 1), dx = v.x - u.x, dz = v.z - u.z; return p.y + (v.y - u.y) * ((X - p.x) * dx + (Z - p.z) * dz) / (dx * dx + dz * dz || 1); };
+  const a1 = h(f, w), a2 = h(f, -w), b1 = h(-b, w), b2 = h(-b, -w), F = (a1 + a2) / 2, B = (b1 + b2) / 2; return { rx: -Math.atan2(F - B, f + b), rz: Math.atan2((a1 + b1 - a2 - b2) / 2, 2 * w), y: B + (F - B) * b / (f + b) }; };
 function updateTrackCars(dt, sess){
   if (!sess){ for (let i=0;i<TCAR_CAP;i++){ tcarMesh.setMatrixAt(i, zero4); streakMesh.setMatrixAt(i, zero4); } tcarMesh.instanceMatrix.needsUpdate = streakMesh.instanceMatrix.needsUpdate = true; return; }
   const L = trackLen, base = sess.series==='F1' ? 92 : sess.series==='Porsche' ? 70 : sess.series==='Pirelli' ? 55 : 78;
@@ -3834,7 +3839,7 @@ function updateTrackCars(dt, sess){
     c.s += c.v*dt; c.lane = lerp(c.lane, c.laneT, clamp(dt*2,0,1));
     const a = trackAt(c.s / L); const nx=-a.t.z, nz=a.t.x;
     const ang = Math.atan2(a.t.x, a.t.z);
-    tcarMesh.setMatrixAt(i, compose(a.p.x + nx*c.lane, a.p.y+0.15, a.p.z + nz*c.lane, ang, 1.1,1.1,1.1));
+    const til = F1TILT(a.p.x + nx*c.lane, a.p.z + nz*c.lane, ang, c.s, 1.51, 1.43, .69); tcarMesh.setMatrixAt(i, compose(a.p.x + nx*c.lane, til.y+0.15, a.p.z + nz*c.lane, ang, 1.1,1.1,1.1, til.rx, til.rz));
     const len = clamp(c.v*0.16, 0.5, 16);
     streakMesh.setMatrixAt(i, compose(a.p.x + nx*c.lane - a.t.x*1.6, a.p.y+0.6, a.p.z + nz*c.lane - a.t.z*1.6, ang, 1, 1, len));
   }
@@ -5387,7 +5392,10 @@ if(FAM==='E'){const okCar=typeof makeF1Body==='function'&&typeof makeF1Wheel==='
   for(const f of frames){const c={i:f.i,team:f.tk,pk:null,stops:0,first:'',last:f.T.name,inPit:false,pitPhase:null,newTyre:'S',oldTyre:'M',g:null,wheels:[]};
     if(okCar&&WF){try{const g=new THREE.Group();const body=new THREE.Mesh(makeF1Body(THREE,mergeGeometries,f.T.c.slice(0,3)),carMatE);g.add(body);
         for(const q of F1_WHEELS){const w=new THREE.Mesh(q[3]?WF:WR,wMat);w.position.set(q[0],q[1],q[2]);g.add(w);c.wheels.push(w);}
-        g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;tag(m);}});g.position.copy(f.O);g.rotation.y=f.yaw;g.scale.setScalar(S);scene.add(g);c.g=g;c.y0=f.O.y;}catch(e){console.warn('[pit-kit] show car',e);}}
+        g.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;tag(m);}});g.position.copy(f.O);g.rotation.y=f.yaw;g.scale.setScalar(S);{ /* F1FIX5: the show car stands on the lane with all four wheels, also where the lane slopes */
+          const z=f.fw.clone().setY(0).normalize(),x=new THREE.Vector3(z.z,0,-z.x),rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0);rc.camera=camera;rc.far=6;scene.updateMatrixWorld(true);
+          const h=(a,b)=>{const p=f.O.clone().addScaledVector(z,a*S).addScaledVector(x,b*S);p.y=f.O.y+3;rc.set(p,dn);const q=rc.intersectObjects(scene.children,true).find(h=>h.object.isMesh&&!h.object.isInstancedMesh&&h.object.visible&&!(h.object.userData.f1detail&&h.object.userData.f1detail!=='pitbase')&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.9)&&(!h.face||Math.abs(h.face.normal.y)>.5));return q?q.point.y:f.O.y;};
+          try{const a1=h(1.72,.78),a2=h(1.72,-.78),b1=h(-1.62,.78),b2=h(-1.62,-.78),F=(a1+a2)/2,B=(b1+b2)/2;if(Math.max(a1,a2,b1,b2)-Math.min(a1,a2,b1,b2)<1.2*S){g.rotation.set(-Math.atan2(F-B,3.34*S),f.yaw,Math.atan2((a1+b1-a2-b2)/2,1.56*S),'YXZ');g.position.y=B+(F-B)*1.62/3.34+.01;}}catch(e){}}scene.add(g);c.g=g;c.y0=g.position.y;}catch(e){console.warn('[pit-kit] show car',e);}}
     CARL.push(c);}
   let next=6+Math.random()*8,busy=null,forceI=null;
   function practice(dt){next-=dt;
@@ -5449,5 +5457,6 @@ try{if(window.F1STEADY&&typeof controls!=='undefined'&&controls&&controls.target
 <h5 class="m">Modelled (simulated, not published anywhere)</h5><ul><li>Gate names and positions (no official list found)</li><li>Metro Line 11 frequency (not published)</li><li>Car parks: names, sizes, fill levels and exit times</li><li>Food stalls, menus, prices and food queues</li><li>Gate wait times, lanes and flow per hour</li><li>Shuttle bus fleets, loops and waits</li><li>Minute-by-minute crowd on site</li><li>Support-race times (F2/F3/Porsche/F1 Academy timetables not found)</li><li>Other weather scenarios in the weather menu (what-ifs)</li></ul>
 <p>Real figures researched 24 Dec 2026. Minute-by-minute crowd flow is a model shaped to match the real daily totals.</p></div>
 <script>(()=>{const c=document.getElementById('rvmCard');document.getElementById('rvmChip').addEventListener('click',()=>c.classList.toggle('on'));c.querySelector('.x').addEventListener('click',()=>c.classList.remove('on'));})();</script>
+<!-- F1FIX5 cars -->
 </body>
 </html>

@@ -2589,7 +2589,7 @@ const Z={
   pitIn:L-290, pitLen:490,
 };
 const PK=1.75;                     // toy scale of cars, crews and the pit building
-const PS0=-10;                      // s of the centre of the garage block
+const PS0=-50;                      // s of the centre of the garage block
 const pS=x=>PS0+(x+8)*PK;           // pit-building local x -> s
 const pitU=s=>wrapS(s-Z.pitIn);   // distance along the pit lane
 const PIT_W=16*PK;
@@ -2752,7 +2752,9 @@ ribbon(0,L,DS*3,()=>[-HALF+.3,-HALF+.9],()=>[.3,.3],matLine);
 {
   const matG=new THREE.MeshStandardMaterial({color:'#dccb9f',roughness:1,vertexColors:true});
   const g1=new THREE.Color('#d9c79a'),g2=new THREE.Color('#cdb98a');
-  for(const g of GRAVEL){ribbon(g.from,g.to,3,(s)=>{const w=smooth(0,30,dS(g.from,s))*smooth(0,30,dS(s,g.to));const o=HALF+3.5,e=HALF+3.5+w*34+1;return g.side>0?[o,e]:[-e,-o];},()=>[.12,.05],matG,(s,k)=>[(k%3)?g1:g2]);}
+  const f1room=(s,side,o,e)=>{const q={x:0,y:0,z:0},m=(HALF+3.2)**2,r=(e+HALF+4)**2,near=[];posAt(s,0,q);for(let i=0;i<N;i+=2){const a=PX[i]-q.x,b=PZ[i]-q.z,d=a*a+b*b;if(d<r&&Math.abs(dS(s,i*DS))>o+14)near.push(i);} // F1FIX5: gravel stops before the next leg of the lap
+    for(let l=o;near.length&&l<e;l+=1){posAt(s,side*Math.min(e,l+1),q);for(const i of near){if(Math.abs(dS(s,i*DS))<l+14)continue;const a=PX[i]-q.x,b=PZ[i]-q.z;if(a*a+b*b<m)return l;}}return e;};
+  for(const g of GRAVEL){ribbon(g.from,g.to,3,(s)=>{const w=smooth(0,30,dS(g.from,s))*smooth(0,30,dS(s,g.to));const o=HALF+3.5,e=f1room(s,g.side,o,HALF+3.5+w*34+1);return g.side>0?[o,e]:[-e,-o];},()=>[.12,.05],matG,(s,k)=>[(k%3)?g1:g2]);}
 }
 /* nothing solid on the road: true when a spot is clear of every part of the lap */
 const offRoad=(x,z)=>{const m=(HALF+2.5)**2;for(let i=0;i<N;i+=2){const a=PX[i]-x,b=PZ[i]-z;if(a*a+b*b<m)return false;}return true;};
@@ -3167,7 +3169,7 @@ class Batch{
 }
 const PAL={concrete:'#cfc8bf',concrete2:'#b9b1a7',warm:'#e6dfd6',wall:'#ddd6cc',dark:'#2d2a28',white:'#f6f3ee'};
 const BELG='#EF3340';
-const GAR_W=16,GAR_X0=-96,BZ0=28,BZ1=46,GHh=6.6,BX0=-116,BX1=96,BOX_Z=23;
+const GAR_W=16,GAR_X0=-96,BZ0=28,BZ1=46,GHh=6.6,BX0=-116,BX1=91.5,BOX_Z=23;
 const garageX=i=>GAR_X0+GAR_W*i+GAR_W/2;
 const xOfS=s=>dS(PS0,s)/PK-8;
 const PIT_SLOW0=wrapS(Z.pitIn+60),PIT_SLOW1=wrapS(Z.pitIn+Z.pitLen-55);
@@ -3241,7 +3243,7 @@ const RC_X=-106;
     const mz=52;W.box(13,3.4,4.4,x,0,mz,c1);W.box(13.4,.35,4.8,x,3.4,mz,c2);WG.box(12,1.6,.1,x,1.2,mz-2.26,'#bcd0da');W.box(13,.15,1.8,x,2.9,mz-3.1,PAL.white);
     for(const s of [-1,1])W.box(.12,2.9,.12,x+s*6.3,0,mz-3.9,'#9d968f');
   });
-  W.box(BX1-BX0+16,.05,9,(BX0+BX1)/2,0,49.5,'#cdc6bc');
+  W.box(204,.05,9,-22,0,49.5,'#cdc6bc');
   for(let i=0;i<9;i++){const x=-100+i*22;W.cyl(.08,2.4,x,0,47.2,'#7d7670');W.add(G_CONE,i%3?PAL.white:BELG,x,2.6,47.2,0,1.8,.7,1.8);}
   // spare chassis under tyre blankets in every garage (shared car model)
   const spareMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.15});
@@ -3304,7 +3306,7 @@ const MOVERS=[];
     MOVERS.push({kind,team:tk,mesh,nose,path:[[T.gx+3.3,40],[T.gx+3.3,47.8],[T.gx+9,48.6]],u:rnd()*2,dir:1,wait:rr(0,6),spd:rr(1.1,1.5),tyres:kind==='tyres'?[0,1,2,3].map(()=>tyreAlloc(cmp)):[],
       pusher:person({kind:'mech',team:tk,c1:['#F2F3F5','#F2F2F2'].includes(T.c[0])?'#e9eaee':T.c[0],c2:SKIN[k%5],label:kind==='nose'?'Mechanic · spare nose':'Tyre technician · trolley'})});});
 }
-for(let i=0;i<40;i++){const tk=GARAGE_ORDER[i%11],T=TEAMS[tk];person({x:rr(-110,90),z:rr(47,49.6),kind:'walker',team:tk,c1:i%4===0?T.c[0]:['#3b3a40','#efe9e1','#5a6a7a','#8b7f72','#2f3b52'][i%5],c2:SKIN[i%5],spd:rr(1,1.6),wait:rr(0,5),label:['Team guest','Paddock media','Hospitality crew','Team engineer','FIA steward','Photographer'][i%6]});}
+for(let i=0;i<40;i++){const tk=GARAGE_ORDER[i%11],T=TEAMS[tk];person({x:rr(-110,76),z:rr(47,49.6),kind:'walker',team:tk,c1:i%4===0?T.c[0]:['#3b3a40','#efe9e1','#5a6a7a','#8b7f72','#2f3b52'][i%5],c2:SKIN[i%5],spd:rr(1,1.6),wait:rr(0,5),label:['Team guest','Paddock media','Hospitality crew','Team engineer','FIA steward','Photographer'][i%6]});}
 bodyIM.count=headIM.count=PEOPLE.length;
 for(let i=tyreN;i<TYRE_CAP;i++)tyreSet(i,0,0,0,false,0,true);
 tyreIM.count=bandIM.count=tyreN;
@@ -3420,7 +3422,8 @@ const smokeEmitters=[];const lanterns=[];
 addGlowPoints(villageWindows,'#ffd88f',5,.9);
 // marshal posts with flags (yellow when incident)
 const marshals=[];
-function marshalPost(s,side,lat){const g=new THREE.Group();onTrack(g,s,side*lat,0,true);
+function marshalPost(s,side,lat){{const q={x:0,y:0,z:0},ok=l=>{for(const a of [-4,0,4])for(const b of [-4,0,4]){posAt(s+a,side*(l+b),q);if(!offRoad(q.x,q.z))return false;}return true;};for(let k=0;k<30;k++){const l=lat+(k%2?1:-1)*Math.ceil(k/2)*2;if(l>=HALF+8&&ok(l)){lat=l;break;}}} /* F1FIX5: never on another leg of the lap */
+  const g=new THREE.Group();onTrack(g,s,side*lat,0,true);
   box(3,2.6,3,clay('#f2f2f2'),0,1.3,0,g);box(3.4,.3,3.4,clay('#e5484d'),0,2.75,0,g);
   const fig=new THREE.Group();fig.position.set(side*-2.6,0,1.5);g.add(fig);
   box(.8,1.6,.6,clay('#ff7a00'),0,.8,0,fig);const hd=new THREE.Mesh(new THREE.SphereGeometry(.34,6,4),clay('#f0c9a8'));hd.position.y=1.95;fig.add(hd);
@@ -4522,6 +4525,12 @@ function buildSheet(){$('stabs').addEventListener('click',e=>{const b=e.target.c
 /* =====================================================================
    PER-FRAME CAR POSES
    ===================================================================== */
+/* F1FIX5: the car takes the slope and the bank of the road under its own four wheels */
+const F1SEAT = (() => { const q = { x: 0, y: 0, z: 0 };
+  return (root, s, lat, yaw, y0) => { const F = 1.72 * CS, B = 1.62 * CS, W = .78 * CS, i = idxOf(s), sn = Math.sin(yaw), cs = Math.cos(yaw),
+    fs = sn * TX[i] + cs * TZ[i], fl = sn * RXv[i] + cs * RZv[i], ws = cs * TX[i] - sn * TZ[i], wl = cs * RXv[i] - sn * RZv[i], h = (a, b) => posAt(s + a * fs + b * ws, lat + a * fl + b * wl, q).y,
+    a1 = h(F, W), a2 = h(F, -W), b1 = h(-B, W), b2 = h(-B, -W), f = (a1 + a2) / 2, b = (b1 + b2) / 2;
+    root.rotation.set(-Math.atan2(f - b, F + B), yaw, Math.atan2((a1 + b1 - a2 - b2) / 2, 2 * W), 'YXZ'); root.position.y += b + (f - b) * B / (F + B) - y0; }; })();
 function updateCarPoses(dt,t){
   for(const c of cars){const m=c.model;const i=idxOf(c.s);
     posAt(c.s,c.lat,_v);
@@ -4534,7 +4543,7 @@ function updateCarPoses(dt,t){
     const jack=c.inPit&&c.pitPhase==='stop'?.13*smooth(.1,.3,c.statT)*(1-smooth(c.statDur-.3,c.statDur-.1,c.statT)):0;
     m.root.position.set(_v.x,_v.y+.28+lift*CS*.5+jack*CS,_v.z);
     const pitch=PITCH[i];
-    m.root.rotation.set(-pitch,yaw,0,'YXZ');
+    m.root.rotation.set(-pitch,yaw,0,'YXZ');if(!c.inPit)F1SEAT(m.root,c.s,c.lat,yaw,_v.y);
     m.body.position.y=clamp(-c.squat*.006,-.12,.14);m.body.rotation.x=clamp(c.squat*.0012,-.04,.04);
     // wheel spin
     // active aero: flatten wings on straights
@@ -5534,5 +5543,6 @@ console.info('[pit-kit] v1.2 on',FAM,NT,'teams',NFIG,'crew',others.length,'other
 try{if(window.F1STEADY&&typeof controls!=='undefined'&&controls&&controls.target){F1STEADY.dist=()=>camera.position.distanceTo(controls.target);F1STEADY.tgt=()=>controls.target;F1STEADY.ctl=controls;}}catch(e){}
 /*F1PITKIT END*/
 </script>
+<!-- F1FIX5 cars -->
 </body>
 </html>
