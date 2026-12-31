@@ -80,15 +80,7 @@ header.top .lead{margin:24px 0 0;font-size:clamp(1.05rem,1.4vw,1.3rem);line-heig
 @media (max-width:680px){.grid{grid-template-columns:1fr}.nav li.hide-s{display:none}}
 .card{display:flex;flex-direction:column;gap:18px;animation:rise 600ms var(--ease-out) both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.peek{position:relative;aspect-ratio:16/10;border-radius:10px;background:var(--paper-2);cursor:ew-resize;outline-offset:4px}
-.peek::after{content:"";position:absolute;left:6%;right:6%;bottom:-14px;height:24px;background:radial-gradient(50% 50% at 50% 50%,rgba(11,29,64,.22),rgba(11,29,64,0));z-index:-1;filter:blur(2px)}
-.peek img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:10px;opacity:0;transition:opacity 220ms ease}
-.peek.wide img{object-fit:cover}
-.peek img.on{opacity:1}
-.peek-dots{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(11,29,64,.55)}
-.peek-dots i{width:6px;height:6px;border-radius:50%;background:rgba(246,237,216,.45);transition:background-color 180ms ease}
-.peek-dots i.on{background:#F6EDD8}
-.call{position:absolute;right:12px;top:12px;height:26px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;font:700 .7rem/1 var(--sans);font-variation-settings:"wdth" 75;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:var(--paper)}
+.call{position:absolute;right:12px;top:12px;height:26px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;font:700 .7rem/1 var(--sans);font-variation-settings:"wdth" 75;letter-spacing:.08em;text-transform:uppercase;background:var(--ink);color:var(--paper);box-shadow:0 0 0 1.5px rgba(246,237,216,.7)}
 .call.sell,.call.short{background:#A23B2A}
 .call.hold{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--hair);font:700 .68rem/1 var(--sans);font-variation-settings:"wdth" 75;letter-spacing:.08em;text-transform:uppercase}
@@ -139,7 +131,7 @@ footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;paddin
 
 <header class="top">
   <h1>Case<em>&thinsp;book</em></h1>
-  <p class="lead">Every deck I've built for a competition, a stock pitch or an application, in one place. Move across a cover to flip through the first slides, then open the full PDF.</p>
+  <p class="lead">Every deck I've built for a competition, a stock pitch or an application, in one place. Click the gold arrows to go through every slide right here, or open one full size.</p>
   <svg class="line" viewBox="0 0 1400 28" preserveAspectRatio="none" aria-hidden="true"><path d="M0 20 C160 20 220 6 360 8 S560 24 700 18 S940 4 1080 10 S1300 22 1400 14"/></svg>
   <div class="stats" aria-label="Library totals">
     <div><b id="nDecks">0</b><span class="label">Decks and reports</span></div>
@@ -162,52 +154,53 @@ footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;paddin
 
 <footer><span>Oscar Leung · Casebook</span><span><a href="index.html">Back to the portfolio</a></span></footer>
 
+<script src="slides.js"></script>
 <script>
 const DECKS=[
   {type:'comp',title:'Gear Passport',event:'NHL/NHLPA Innovation Competition',year:2027,tag:'Supply chain',
    text:'Rink stations clean and check used hockey gear, and a scannable record follows each item to the next family.',
-   peek:'cases/peek/gear-passport',wide:true,files:[['Deck','cases/gear-passport-nhl-2027.pdf']]},
+   deck:'gear',files:[['Deck','cases/gear-passport-nhl-2027.pdf']]},
   {type:'comp',title:'UniGuessr',event:'BMO Apex Startup Challenge',year:2027,tag:'Startup',
    text:'The campus geo-guessing game I built: 40,000+ players, live at four BC schools.',
-   peek:'cases/peek/uniguessr',wide:true,files:[['Deck','cases/uniguessr-bmo-apex-2027.pdf']]},
+   deck:'uniguessr',files:[['Deck','cases/uniguessr-bmo-apex-2027.pdf']]},
   {type:'comp',title:'TELUS 5G: Expo2Explore',event:'UBCMA case competition',year:2025,tag:'Marketing',
    text:'An experiential esports expo plus an in-app collecting game, to make TELUS 5G part of Gen Z\u2019s life instead of a utility.',
-   peek:'cases/peek/telus',wide:true,files:[['Deck','cases/telus-deck.pdf']]},
+   deck:'telus',files:[['Deck','cases/telus-deck.pdf']]},
   {type:'comp',title:'Doritos: The Recipe Challenge',event:'Imprint case competition',year:2025,tag:'Marketing',
    text:'Social \u201cBolding\u201d Time: a Gen Z campaign that turns Doritos into a recipe challenge people share.',
-   peek:'cases/peek/doritos',wide:true,files:[['Deck','cases/doritos-deck.pdf']]},
+   deck:'doritos',files:[['Deck','cases/doritos-deck.pdf']]},
   {type:'comp',title:'PrintOxe: Printing the Right Strategy',event:'CPABC case competition',year:2025,tag:'Strategy',
    text:'Turning a small printing company\u2019s net loss around: streamline the product line and launch a B2B referral program. Target $9,500+ net income recovery.',
-   peek:'casebook/peek/printoxe',wide:true,files:[['Deck','casebook/decks/printoxe-cpabc-2025.pdf']]},
+   deck:'printoxe',files:[['Deck','casebook/decks/printoxe-cpabc-2025.pdf']]},
 
   {type:'pitch',title:'Microsoft',event:'NASDAQ: MSFT \u00b7 Dec 3, 2026',year:2026,tag:'Equity research',call:'Buy',
    text:'Peak spend, trough price.',
-   peek:'casebook/peek/msft',wide:true,files:[['Deck','finance/msft-deck.pdf'],['Report','finance/msft-report.pdf'],['Model','finance/msft-model.xlsx','XLSX']]},
+   deck:'msft',files:[['Deck','finance/msft-deck.pdf'],['Report','finance/msft-report.pdf'],['Model','finance/msft-model.xlsx','XLSX']]},
   {type:'pitch',title:'Cambricon',event:'SSE: 688256 \u00b7 Dec 3, 2026',year:2026,tag:'Equity research',call:'Buy',
    text:'Home-grown silicon, undergrown expectations.',
-   peek:'casebook/peek/cambricon',files:[['Report','finance/cambricon-report.pdf'],['Model','finance/cambricon-model.xlsx','XLSX']]},
+   deck:'cambricon',files:[['Report','finance/cambricon-report.pdf'],['Model','finance/cambricon-model.xlsx','XLSX']]},
   {type:'pitch',title:'TFI International',event:'TSX / NYSE: TFII \u00b7 Dec 3, 2026',year:2026,tag:'Equity research',call:'Hold',
    text:'Two engines running, one in the shop.',
-   peek:'casebook/peek/tfii',wide:true,files:[['Deck','finance/tfii-deck.pdf'],['Report','finance/tfii-report.pdf'],['Model','finance/tfii-model.xlsx','XLSX']]},
+   deck:'tfii',files:[['Deck','finance/tfii-deck.pdf'],['Report','finance/tfii-report.pdf'],['Model','finance/tfii-model.xlsx','XLSX']]},
   {type:'pitch',title:'Lundin Mining',event:'TSX: LUN \u00b7 Nov 29, 2026',year:2026,tag:'Equity research',call:'Short',
    text:'Short: Vicu\u00f1a is already in the price.',
-   peek:'casebook/peek/lundin',files:[['Report','finance/lundin-report.pdf'],['Model','finance/lundin-model.xlsx','XLSX']]},
+   deck:'lundin',files:[['Report','finance/lundin-report.pdf'],['Model','finance/lundin-model.xlsx','XLSX']]},
   {type:'pitch',title:'McDonald\u2019s',event:'NYSE: MCD \u00b7 SCMC 2027 Round 1',year:2026,tag:'Competition pitch',call:'Buy',
    text:'Still lovin\u2019 it: the landlord on sale.',
-   peek:'casebook/peek/mcd',wide:true,files:[['Deck','finance/mcd-deck.pdf'],['Model','finance/mcd-model.xlsx','XLSX']]},
+   deck:'mcd',files:[['Deck','finance/mcd-deck.pdf'],['Model','finance/mcd-model.xlsx','XLSX']]},
   {type:'pitch',title:'Shake Shack',event:'NYSE: SHAK \u00b7 SCMC 2027 Round 1',year:2026,tag:'Competition pitch',call:'Hold',
    text:'Growing, not yet compounding.',
-   peek:'casebook/peek/shak',wide:true,files:[['Deck','casebook/decks/shak-deck.pdf'],['Model','finance/shak-model.xlsx','XLSX']]},
+   deck:'shak',files:[['Deck','casebook/decks/shak-deck.pdf'],['Model','finance/shak-model.xlsx','XLSX']]},
   {type:'pitch',title:'Yum! Brands',event:'NYSE: YUM \u00b7 SCMC 2027 Round 1',year:2026,tag:'Competition pitch',call:'Sell',
    text:'Live M\u00e1s, pay m\u00e1s: a premium without the pizza.',
-   peek:'casebook/peek/yum',wide:true,files:[['Deck','casebook/decks/yum-deck.pdf'],['Model','finance/yum-model.xlsx','XLSX']]},
+   deck:'yum',files:[['Deck','casebook/decks/yum-deck.pdf'],['Model','finance/yum-model.xlsx','XLSX']]},
   {type:'pitch',title:'Global Equity Portfolio 2027',event:'20 stocks \u00b7 US, Canada, Hong Kong, China \u00b7 Dec 2026',year:2026,tag:'Model portfolio',
    text:'Twenty short pitches built into one portfolio for a made-up US$500,000 client, with full models for AMD, Tencent and CATL.',
-   peek:'casebook/peek/portfolio',files:[['Report','finance/global-portfolio-report.pdf'],['Models','finance/global-portfolio-models.xlsx','XLSX']]},
+   deck:'portfolio',files:[['Report','finance/global-portfolio-report.pdf'],['Models','finance/global-portfolio-models.xlsx','XLSX']]},
 
   {type:'sample',title:'How I would support EA Ventures Finance',event:'Finance intern application \u00b7 EA Ventures',year:2027,tag:'Work sample',
    text:'Monthly variance reporting, automated reports and a first-90-days plan, built as a working sample for the role.',
-   peek:'casebook/peek/ea',wide:true,files:[['Deck','casebook/decks/ea-ventures-work-sample.pdf']]},
+   deck:'ea',files:[['Deck','casebook/decks/ea-ventures-work-sample.pdf']]},
 ];
 const TYPES=[['all','All'],['comp','Case competitions'],['pitch','Stock pitches'],['sample','Work samples']];
 const grid=document.getElementById('grid'), seg=document.getElementById('seg'), q=document.getElementById('q');
@@ -223,15 +216,6 @@ TYPES.forEach(([k,l])=>{const b=el('button',null,l);b.type='button';b.setAttribu
   b.addEventListener('click',()=>{filter=k;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();});seg.appendChild(b);});
 q.addEventListener('input',render);
 
-function peekify(pk){
-  const imgs=[...pk.querySelectorAll('img')], dots=[...pk.querySelectorAll('.peek-dots i')]; let cur=0;
-  const show=i=>{i=(i+imgs.length)%imgs.length;if(i===cur)return;imgs[cur].classList.remove('on');dots[cur].classList.remove('on');cur=i;imgs[cur].classList.add('on');dots[cur].classList.add('on');};
-  pk.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=pk.getBoundingClientRect();show(Math.min(imgs.length-1,Math.floor((e.clientX-r.left)/r.width*imgs.length)));});
-  pk.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')show(0);});
-  pk.addEventListener('click',e=>{if(e.pointerType!=='mouse')show(cur+1);});
-  pk.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){show(cur+1);e.preventDefault();}if(e.key==='ArrowLeft'){show(cur-1);e.preventDefault();}});
-}
-
 function render(){
   const term=q.value.trim().toLowerCase();
   const list=DECKS.filter(d=>(filter==='all'||d.type===filter)&&(!term||(d.title+' '+d.event+' '+d.tag+' '+d.text).toLowerCase().includes(term)));
@@ -239,13 +223,9 @@ function render(){
   if(!list.length){grid.appendChild(el('p','empty','Nothing matches that yet.'));return;}
   list.forEach((d,i)=>{
     const card=el('article','card');card.style.animationDelay=(i*60)+'ms';
-    const pk=el('div','peek'+(d.wide?' wide':''));pk.tabIndex=0;
-    pk.setAttribute('aria-label',d.title+': slide preview. Move across it, or use the arrow keys, to flip slides.');
-    const dots=el('div','peek-dots');dots.setAttribute('aria-hidden','true');
-    for(let n=1;n<=3;n++){const im=el('img',n===1?'on':'');im.src=d.peek+'-'+n+'.jpg';im.alt=d.title+', page '+n;im.loading='lazy';im.width=960;im.height=540;pk.appendChild(im);dots.appendChild(el('i',n===1?'on':''));}
-    pk.appendChild(dots);
-    if(d.call){pk.appendChild(el('span','call '+d.call.toLowerCase(),d.call));}
-    peekify(pk);card.appendChild(pk);
+    const pk=el('div');SlideDecks.mount(pk,{id:d.deck,title:d.title,href:d.files[0][1]});
+    if(d.call){pk.firstChild.appendChild(el('span','call '+d.call.toLowerCase(),d.call));}
+    card.appendChild(pk);
     const meta=el('div');meta.appendChild(el('span','chip',d.tag));meta.appendChild(el('h2',null,d.title));
     meta.appendChild(el('div','ev',d.event+(d.type==='comp'?' \u00b7 '+d.year:'')));meta.appendChild(el('p',null,d.text));
     const files=el('div','files');d.files.forEach(([lab,href,kind])=>{const a=el('a','file',lab);a.href=href;a.target='_blank';a.rel='noopener';a.appendChild(el('span',null,kind||'PDF'));files.appendChild(a);});

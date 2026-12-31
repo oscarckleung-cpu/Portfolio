@@ -344,13 +344,6 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;paddin
 /* case competition previews */
 .case-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 32px}
 .case-card{display:flex;flex-direction:column;gap:20px}
-.peek{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:visible;cursor:ew-resize;outline-offset:4px}
-.peek::after{content:"";position:absolute;left:6%;right:6%;bottom:-14px;height:24px;background:radial-gradient(50% 50% at 50% 50%,rgba(11,29,64,.22),rgba(11,29,64,0));z-index:-1;filter:blur(2px)}
-.peek img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:10px;box-shadow:0 1px 0 var(--hair),0 8px 18px -10px rgba(11,29,64,.35);opacity:0;transition:opacity 220ms ease}
-.peek img.on{opacity:1}
-.peek-dots{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;padding:6px 8px;border-radius:999px;background:rgba(11,29,64,.55)}
-.peek-dots i{width:6px;height:6px;border-radius:50%;background:rgba(246,237,216,.45);transition:background-color 180ms ease}
-.peek-dots i.on{background:#F6EDD8}
 .case-meta{display:flex;justify-content:space-between;align-items:flex-end;gap:20px}
 .case-meta h4{font:500 clamp(1.5rem,2.4vw,2rem)/1.05 var(--serif);margin:10px 0 6px}
 .case-meta p:not(.label){margin:8px 0 0;max-width:46ch;color:var(--ink-2)}
@@ -668,46 +661,34 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;paddin
     </dialog>
 
     <div class="block" id="cases">
-      <div class="block-head"><h3>Case competitions</h3><p>Four decks I would hand a stranger: an operations fix for youth hockey, a game 40,000 students play, and two campaigns for brands people know. Move across a deck to flip through it, or open the <a href="casebook.html">full casebook</a> for every deck I've made.</p></div>
+      <div class="block-head"><h3>Case competitions</h3><p>Four decks I would hand a stranger: an operations fix for youth hockey, a game 40,000 students play, and two campaigns for brands people know. Click the gold arrows to go through every slide right here, or open the <a href="casebook.html">full casebook</a> for every deck I've made.</p></div>
       <div class="case-grid">
       <article class="case-card">
-        <div class="peek" data-n="3" tabindex="0" aria-label="Gear Passport: slide preview. Move across it, or use the arrow keys, to flip slides.">
-          <img src="cases/peek/gear-passport-1.jpg" alt="Gear Passport, slide 1" loading="lazy" width="960" height="540" class="on"><img src="cases/peek/gear-passport-2.jpg" alt="Gear Passport, slide 2" loading="lazy" width="960" height="540"><img src="cases/peek/gear-passport-3.jpg" alt="Gear Passport, slide 3" loading="lazy" width="960" height="540">
-          <div class="peek-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-        </div>
+        <div data-deck="gear" data-title="Gear Passport" data-pdf="cases/gear-passport-nhl-2027.pdf"></div>
         <div class="case-meta">
           <div><span class="chip">Supply chain</span><h4>Gear Passport</h4><p class="label">NHL/NHLPA Innovation Competition · 2027</p><p>Rink stations clean and check used hockey gear, and a scannable record follows each item to the next family.</p></div>
-          <a class="file" href="cases/gear-passport-nhl-2027.pdf" target="_blank" rel="noopener">Full deck<span>PDF</span></a>
+          <a class="file" href="cases/gear-passport-nhl-2027.pdf" target="_blank" rel="noopener">Deck<span>PDF</span></a>
         </div>
       </article>
       <article class="case-card">
-        <div class="peek" data-n="3" tabindex="0" aria-label="UniGuessr: slide preview. Move across it, or use the arrow keys, to flip slides.">
-          <img src="cases/peek/uniguessr-1.jpg" alt="UniGuessr, slide 1" loading="lazy" width="960" height="540" class="on"><img src="cases/peek/uniguessr-2.jpg" alt="UniGuessr, slide 2" loading="lazy" width="960" height="540"><img src="cases/peek/uniguessr-3.jpg" alt="UniGuessr, slide 3" loading="lazy" width="960" height="540">
-          <div class="peek-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-        </div>
+        <div data-deck="uniguessr" data-title="UniGuessr" data-pdf="cases/uniguessr-bmo-apex-2027.pdf"></div>
         <div class="case-meta">
           <div><span class="chip">Marketing</span><h4>UniGuessr</h4><p class="label">BMO Apex Startup Challenge · 2027</p><p>The campus geo-guessing game I built: 40,000+ players, live at four BC schools.</p></div>
-          <a class="file" href="cases/uniguessr-bmo-apex-2027.pdf" target="_blank" rel="noopener">Full deck<span>PDF</span></a>
+          <a class="file" href="cases/uniguessr-bmo-apex-2027.pdf" target="_blank" rel="noopener">Deck<span>PDF</span></a>
         </div>
       </article>
       <article class="case-card">
-        <div class="peek" data-n="3" tabindex="0" aria-label="Doritos: The Recipe Challenge: slide preview. Move across it, or use the arrow keys, to flip slides.">
-          <img src="cases/peek/doritos-1.jpg" alt="Doritos: The Recipe Challenge, slide 1" loading="lazy" width="960" height="540" class="on"><img src="cases/peek/doritos-2.jpg" alt="Doritos: The Recipe Challenge, slide 2" loading="lazy" width="960" height="540"><img src="cases/peek/doritos-3.jpg" alt="Doritos: The Recipe Challenge, slide 3" loading="lazy" width="960" height="540">
-          <div class="peek-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-        </div>
+        <div data-deck="doritos" data-title="Doritos: The Recipe Challenge" data-pdf="cases/doritos-deck.pdf"></div>
         <div class="case-meta">
           <div><span class="chip">Marketing</span><h4>Doritos: The Recipe Challenge</h4><p class="label">Imprint case competition · 2025</p><p>A Gen Z campaign that turns Doritos into a recipe challenge people share.</p></div>
-          <a class="file" href="cases/doritos-deck.pdf" target="_blank" rel="noopener">Full deck<span>PDF</span></a>
+          <a class="file" href="cases/doritos-deck.pdf" target="_blank" rel="noopener">Deck<span>PDF</span></a>
         </div>
       </article>
       <article class="case-card">
-        <div class="peek" data-n="3" tabindex="0" aria-label="TELUS 5G: slide preview. Move across it, or use the arrow keys, to flip slides.">
-          <img src="cases/peek/telus-1.jpg" alt="TELUS 5G, slide 1" loading="lazy" width="960" height="540" class="on"><img src="cases/peek/telus-2.jpg" alt="TELUS 5G, slide 2" loading="lazy" width="960" height="540"><img src="cases/peek/telus-3.jpg" alt="TELUS 5G, slide 3" loading="lazy" width="960" height="540">
-          <div class="peek-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
-        </div>
+        <div data-deck="telus" data-title="TELUS 5G" data-pdf="cases/telus-deck.pdf"></div>
         <div class="case-meta">
           <div><span class="chip">Marketing</span><h4>TELUS 5G</h4><p class="label">UBCMA case competition · 2025</p><p>Why Canadians aren't switching to 5G yet, and a plan to change that.</p></div>
-          <a class="file" href="cases/telus-deck.pdf" target="_blank" rel="noopener">Full deck<span>PDF</span></a>
+          <a class="file" href="cases/telus-deck.pdf" target="_blank" rel="noopener">Deck<span>PDF</span></a>
         </div>
       </article>
       </div>
@@ -728,7 +709,7 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;paddin
         <div><div class="label">Call</div><div class="v">Buy</div></div>
         <div><div class="label">Target</div><div class="v">$570.00</div></div>
         <div><div class="label">Upside</div><div class="v pos">+22.0%</div></div>
-        <div class="files"><a class="file" href="finance/msft-report.pdf" target="_blank" rel="noopener">Report<span>PDF</span></a><a class="file" href="finance/msft-deck.pdf" target="_blank" rel="noopener">Deck<span>PDF</span></a><a class="file" href="finance/msft-model.xlsx" target="_blank" rel="noopener">Model<span>XLSX</span></a></div>
+        <div class="files"><a class="file" href="finance/msft-report.pdf" target="_blank" rel="noopener">Report<span>PDF</span></a><a class="file" href="finance/msft-deck.pdf" data-deck="msft" data-title="Microsoft">Slides<span>VIEW</span></a><a class="file" href="finance/msft-model.xlsx" target="_blank" rel="noopener">Model<span>XLSX</span></a></div>
       </article>
       <article class="pitch-row">
         <div><span class="co">Cambricon</span><span class="tk label">SSE: 688256 · Dec 3, 2026</span><span class="ttl">Home-grown silicon, undergrown expectations</span></div>
@@ -749,28 +730,28 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;paddin
         <div><div class="label">Call</div><div class="v">Hold</div></div>
         <div><div class="label">Target</div><div class="v">C$149.00</div></div>
         <div><div class="label">Upside</div><div class="v pos">+3.8%</div></div>
-        <div class="files"><a class="file" href="finance/tfii-report.pdf" target="_blank" rel="noopener">Report<span>PDF</span></a><a class="file" href="finance/tfii-deck.pdf" target="_blank" rel="noopener">Deck<span>PDF</span></a><a class="file" href="finance/tfii-model.xlsx" target="_blank" rel="noopener">Model<span>XLSX</span></a></div>
+        <div class="files"><a class="file" href="finance/tfii-report.pdf" target="_blank" rel="noopener">Report<span>PDF</span></a><a class="file" href="finance/tfii-deck.pdf" data-deck="tfii" data-title="TFI International">Slides<span>VIEW</span></a><a class="file" href="finance/tfii-model.xlsx" target="_blank" rel="noopener">Model<span>XLSX</span></a></div>
       </article>
       <article class="pitch-row">
         <div><span class="co">McDonald's</span><span class="tk label">NYSE: MCD · Oct 27, 2026 · SCMC Round 1</span><span class="ttl">Still lovin' it: the landlord on sale</span></div>
         <div><div class="label">Call</div><div class="v">Buy</div></div>
         <div><div class="label">Target</div><div class="v">$290.00</div></div>
         <div><div class="label">Upside</div><div class="v pos">+16.2%</div></div>
-        <div class="files"><a class="file" href="finance/mcd-deck.pdf" target="_blank" rel="noopener">Deck<span>PDF</span></a><a class="file" href="finance/mcd-model.xlsx" target="_blank" rel="noopener">Model<span>XLSX</span></a></div>
+        <div class="files"><a class="file" href="finance/mcd-deck.pdf" data-deck="mcd" data-title="McDonald's">Slides<span>VIEW</span></a><a class="file" href="finance/mcd-model.xlsx" target="_blank" rel="noopener">Model<span>XLSX</span></a></div>
       </article>
       <article class="pitch-row">
         <div><span class="co">Shake Shack</span><span class="tk label">NYSE: SHAK · Oct 27, 2026 · SCMC Round 1</span><span class="ttl">Growing, not yet compounding</span></div>
         <div><div class="label">Call</div><div class="v">Hold</div></div>
         <div><div class="label">Target</div><div class="v">$68.00</div></div>
         <div><div class="label">Upside</div><div class="v pos">+5.4%</div></div>
-        <div class="files"><a class="file" href="casebook/decks/shak-deck.pdf" target="_blank" rel="noopener">Deck<span>PDF</span></a><a class="file" href="finance/shak-model.xlsx" target="_blank" rel="noopener">Model<span>XLSX</span></a></div>
+        <div class="files"><a class="file" href="casebook/decks/shak-deck.pdf" data-deck="shak" data-title="Shake Shack">Slides<span>VIEW</span></a><a class="file" href="finance/shak-model.xlsx" target="_blank" rel="noopener">Model<span>XLSX</span></a></div>
       </article>
       <article class="pitch-row">
         <div><span class="co">Yum! Brands</span><span class="tk label">NYSE: YUM · Oct 27, 2026 · SCMC Round 1</span><span class="ttl">Live Más, pay más: a premium without the pizza</span></div>
         <div><div class="label">Call</div><div class="v">Sell</div></div>
         <div><div class="label">Target</div><div class="v">$130.00</div></div>
         <div><div class="label">Upside</div><div class="v neg">−13.1%</div></div>
-        <div class="files"><a class="file" href="casebook/decks/yum-deck.pdf" target="_blank" rel="noopener">Deck<span>PDF</span></a><a class="file" href="finance/yum-model.xlsx" target="_blank" rel="noopener">Model<span>XLSX</span></a></div>
+        <div class="files"><a class="file" href="casebook/decks/yum-deck.pdf" data-deck="yum" data-title="Yum! Brands">Slides<span>VIEW</span></a><a class="file" href="finance/yum-model.xlsx" target="_blank" rel="noopener">Model<span>XLSX</span></a></div>
       </article>
       <article class="pitch-row">
         <div><span class="co">Global Portfolio 2027</span><span class="tk label">US, Canada, Hong Kong, China · Dec 11, 2026</span><span class="ttl">Twenty short pitches for one made-up client</span></div>
@@ -910,17 +891,9 @@ function onScroll(){const h=rail.clientHeight-10,max=document.documentElement.sc
 addEventListener('scroll',onScroll,{passive:true});onScroll();
 })();
 
-/* ---- Case deck previews: scrub across to flip slides ---- */
-document.querySelectorAll('.peek').forEach(pk=>{
-  const imgs=[...pk.querySelectorAll('img')], dots=[...pk.querySelectorAll('.peek-dots i')]; let cur=0;
-  const show=i=>{i=(i+imgs.length)%imgs.length; if(i===cur)return; imgs[cur].classList.remove('on');dots[cur].classList.remove('on'); cur=i; imgs[cur].classList.add('on');dots[cur].classList.add('on');};
-  pk.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=pk.getBoundingClientRect();show(Math.min(imgs.length-1,Math.floor((e.clientX-r.left)/r.width*imgs.length)));});
-  pk.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')show(0);});
-  pk.addEventListener('click',e=>{if(e.pointerType!=='mouse')show(cur+1);});
-  pk.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){show(cur+1);e.preventDefault();}if(e.key==='ArrowLeft'){show(cur-1);e.preventDefault();}});
-});
 </script>
 
+<script src="slides.js"></script>
 <script>/*FX-MOTION*/
 (()=>{const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function odo(el){if(el.dataset.odo||!/\d/.test(el.textContent))return;el.dataset.odo=1;const t=el.textContent;el.setAttribute('aria-label',t);el.textContent='';el.classList.add('odo');
