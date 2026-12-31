@@ -4925,7 +4925,8 @@ try{ if(window.F1LOOK){
 (function t(){try{F1LOOK.setWet(WX.wet||0);}catch(e){}requestAnimationFrame(t);})();
 /* F1LOOK-HOOK:END */
 
-/*F1PITKIT v1.0*/
+
+/*F1PITKIT v1.2*/
 /* F1 Worlds pit kit: detailed pit boxes, a 20-person articulated pit crew with a
    timed stop, and an onboard camera that stays with the car through the pits.
    Injected at the end of a race-control world's main module (apply_pit.py), so it
@@ -4936,7 +4937,7 @@ try{ if(window.F1LOOK){
 const PIT_OFF=/[?&]pit=off\b/.test(location.search);
 const FAM=(typeof PitBatch==='function')?'B':(typeof pitMat==='function'?'A':null);
 if(PIT_OFF||!FAM||typeof TEAMS==='undefined'||typeof GARAGE_ORDER==='undefined'||typeof cars==='undefined'||typeof updatePeople!=='function'||typeof posAt!=='function'){if(!PIT_OFF)console.warn('[pit-kit] template not recognised, skipped');return;}
-const K=window.F1PIT={version:'1.0',family:FAM,enabled:true,stats:{}};
+const K=window.F1PIT={version:'1.2',family:FAM,enabled:true,stats:{}};
 const S=FAM==='A'?PK:CS;                    // world units per real metre for cars and crew
 const G0=FAM==='A'?.25:.2;                 // pit floor height above posAt()
 const NT=GARAGE_ORDER.length;
@@ -5169,6 +5170,8 @@ const POSE={
   jack:P0(.84,.62,[.15,0,.32],[-.15,0,-.36],[.2,.6,.62],[-.2,.6,.62]),
   jackReady:P0(.88,.22,[.15,0,.2],[-.15,0,-.2],[.2,.92,.42],[-.2,.92,.42]),
   lean:P0(.86,.7,[.15,0,.1],[-.15,0,-.3],[.24,.92,.62],[-.24,.92,.62]),
+  sit:P0(.54,.1,[.14,.06,.42],[-.14,.06,.42],[.2,.84,.44],[-.2,.84,.44]),
+  cart:P0(.9,.12,[.12,0,.02],[-.12,0,-.02],[.24,1.0,.42],[-.24,1.0,.42]),
   lolly:P0(.9,.04,[.13,0,.02],[-.13,0,-.02],[.27,.83,.05],[-.24,1.18,.34]),
   lollyUp:P0(.9,.0,[.13,0,.02],[-.13,0,-.02],[.27,.83,.05],[-.22,1.62,.2])};
 for(const p of Object.values(POSE))for(const k of ['fL','fR','hL','hR'])p[k]=new THREE.Vector3(...p[k]);
@@ -5189,7 +5192,7 @@ const poleK=V(),poleE=V(),tmpL=V(),hipW=V(),hipL=V(),shW=V(),shL=V(),chest=V(),n
 const gunAt=[V(),V(),V(),V()];
 let hoseN=0,gunN=0,jackN=0,tyreN=0,blN=0,lollyN=0;
 
-function drawFig(fig,tg,dt){const id=fig.id,P=fig.P,f=fig.f;
+function drawFig(fig,tg,dt){const id=fig.id,P=fig.P,I=fig.im||IMs,hr=fig.hr||.135;
   // pose blend
   const want=POSE[tg.pose]||POSE.stand;const k=1-Math.exp(-dt*(tg.pose==='kneel'||tg.pose==='jack'?18:11));
   P.hip=lerpK(P.hip,want.hip,k);P.pitch=lerpK(P.pitch,want.pitch,k);
@@ -5204,23 +5207,23 @@ function drawFig(fig,tg,dt){const id=fig.id,P=fig.P,f=fig.f;
   upT.set(0,1,0).applyQuaternion(_Qt);fwdW.set(Math.sin(yaw),0,Math.cos(yaw));sideW.set(Math.cos(yaw),0,-Math.sin(yaw));
   hipW.copy(fig.pos).addScaledVector(UP,hip*S);
   // pelvis + torso
-  _Qy.setFromAxisAngle(UP,yaw);_M.compose(hipW,_Qy,_S.set(.34*S,.2*S,.22*S));IMs.pelvis.setMatrixAt(id,_M);
-  chest.copy(hipW).addScaledVector(upT,.31*S);_M.compose(chest,_Qt,_S.set(.4*S,.56*S,.25*S));IMs.torso.setMatrixAt(id,_M);
+  _Qy.setFromAxisAngle(UP,yaw);_M.compose(hipW,_Qy,_S.set(.34*S,.2*S,.22*S));I.pelvis.setMatrixAt(id,_M);
+  chest.copy(hipW).addScaledVector(upT,.31*S);_M.compose(chest,_Qt,_S.set(.4*S,.56*S,.25*S));I.torso.setMatrixAt(id,_M);
   neck.copy(hipW).addScaledVector(upT,.66*S);
   const hq=_Q.setFromEuler(_E.set(pitch*.35,yaw+(P.head||0),0,'YXZ'));
-  T1.copy(neck).addScaledVector(UP,.1*S).addScaledVector(fwdW,.02*S);_M.compose(T1,hq,_S.setScalar(.135*S));IMs.helmet.setMatrixAt(id,_M);
-  _M.compose(T1,hq,_S.setScalar(.138*S));IMs.visor.setMatrixAt(id,_M);
+  T1.copy(neck).addScaledVector(UP,.1*S).addScaledVector(fwdW,.02*S);_M.compose(T1,hq,_S.setScalar(hr*S));I.helmet.setMatrixAt(id,_M);
+  _M.compose(T1,hq,_S.setScalar(fig.hr||.138*1).multiplyScalar(S));I.visor.setMatrixAt(id,_M);if(fig.cap)I.brim.setMatrixAt(id,_M);
   // legs
   for(let s=0;s<2;s++){const fl=s?fR:fL;A1.copy(hipW).addScaledVector(sideW,(s?-.1:.1)*S);toW(fig,fl,B1);B1.y+=.06*S;
     poleK.copy(fwdW).multiplyScalar(1).addScaledVector(sideW,(s?-.15:.15));
-    ik(A1,B1,L1*S,L2*S,poleK,KN,B2);seg(IMs.limb,id*8+s*2,A1,KN,.075);seg(IMs.limb,id*8+s*2+1,KN,B2,.062);
-    _M.compose(T1.copy(B2).addScaledVector(fwdW,.07*S).setY(B2.y-.03*S),_Qy,_S.set(.12*S,.09*S,.27*S));IMs.boot.setMatrixAt(id*2+s,_M);}
+    ik(A1,B1,L1*S,L2*S,poleK,KN,B2);seg(I.limb,id*8+s*2,A1,KN,.075);seg(I.limb,id*8+s*2+1,KN,B2,.062);
+    _M.compose(T1.copy(B2).addScaledVector(fwdW,.07*S).setY(B2.y-.03*S),_Qy,_S.set(.12*S,.09*S,.27*S));I.boot.setMatrixAt(id*2+s,_M);}
   // arms (hand targets may be world points)
   for(let s=0;s<2;s++){shW.copy(hipW).addScaledVector(upT,.52*S).addScaledVector(sideW,(s?-.21:.21)*S);
     const hw=fig.handW&&fig.handW[s];if(hw)B1.copy(hw);else{const hl=s?P.hR:P.hL;toW(fig,hl,B1);if(mv>.05){B1.addScaledVector(fwdW,-(s?-1:1)*sw*.22*S);}}
     poleE.set(0,-1,0).addScaledVector(fwdW,-.6).addScaledVector(sideW,(s?-.7:.7));
-    ik(shW,B1,U1*S,U2*S,poleE,KN,B2);seg(IMs.limb,id*8+4+s*2,shW,KN,.06);seg(IMs.limb,id*8+5+s*2,KN,B2,.05);
-    _M.compose(B2,_Qy,_S.setScalar(.055*S));IMs.glove.setMatrixAt(id*2+s,_M);
+    ik(shW,B1,U1*S,U2*S,poleE,KN,B2);seg(I.limb,id*8+4+s*2,shW,KN,.06);seg(I.limb,id*8+5+s*2,KN,B2,.05);
+    _M.compose(B2,_Qy,_S.setScalar(.055*S));I.glove.setMatrixAt(id*2+s,_M);
     (fig.handOut||(fig.handOut=[V(),V()]))[s].copy(B2);}
 }
 
@@ -5308,24 +5311,73 @@ const proxyIM=tag(new THREE.InstancedMesh(new THREE.CylinderGeometry(.3*S,.3*S,1
 proxyIM.userData.pick={type:'person'};proxyIM.count=proxyIM.instanceMatrix.count;for(let i=0;i<proxyIM.count;i++)proxyIM.setMatrixAt(i,ZERO);scene.add(proxyIM);
 if(typeof pickables!=='undefined'){pickables.push(proxyIM);
   const rc=proxyIM.raycast.bind(proxyIM);proxyIM.raycast=function(r,out){const n=out.length;rc(r,out);let best=null;for(let k=n;k<out.length;k++)if(!best||out[k].distance<best.distance)best=out[k];if(best)this.userData.pick={type:'person',id:best.instanceId};};}
+/* ---------- everyone else in the pits (Pirelli, FIA, pit wall, trolley crews, paddock): same jointed figures ---------- */
+const others=[];let OIM=null;
+(()=>{if(typeof PEOPLE==='undefined'||typeof bodyIM==='undefined')return;
+  const crew=new Set();for(const f of frames)for(const g of f.figs)if(g.sim)crew.add(g.sim);
+  const list=PEOPLE.filter(p=>!crew.has(p)),N=list.length;if(!N)return;
+  const headG=mergeGeometries([new THREE.SphereGeometry(1,14,10).scale(.84,1.08,.94).toNonIndexed(),new THREE.CylinderGeometry(.46,.5,.9,8).translate(0,-1.1,-.12).toNonIndexed()]);
+  const domeG=new THREE.SphereGeometry(1.08,14,7,0,Math.PI*2,0,1.42).scale(.88,1.08,.98).rotateX(-.34);
+  const brimG=new THREE.CylinderGeometry(.82,.82,.09,14).scale(.92,1,1).translate(0,.42,.86);
+  OIM={torso:new THREE.InstancedMesh(new THREE.CylinderGeometry(.5,.4,1,12,1),stdMat(),N),pelvis:new THREE.InstancedMesh(new THREE.CylinderGeometry(.5,.46,1,10,1),stdMat(),N),
+    limb:new THREE.InstancedMesh(limbG,stdMat(),N*8),boot:new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),stdMat({roughness:.6}),N*2),
+    glove:new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.85,1),stdMat(),N*2),helmet:new THREE.InstancedMesh(headG,stdMat({roughness:.62}),N),
+    visor:new THREE.InstancedMesh(domeG,stdMat({roughness:.85}),N),brim:new THREE.InstancedMesh(brimG,stdMat({roughness:.8}),N)};
+  for(const im of Object.values(OIM)){tag(im);im.castShadow=true;scene.add(im);}OIM.glove.castShadow=OIM.brim.castShadow=false;
+  const HAIR=['#1c1613','#3a2416','#0f0e10','#7a5433','#2b1d14','#8f8a84'],TROU=['#23262e','#8c7f6a','#2d3a52','#3a3835','#1b1b1e'],lighter=c=>lumK(c)>.82?'#e6e8ec':c;
+  const cap0=T=>{for(const k of [T.c[1],T.c[0],T.c[2]])if(k&&lumK(k)<.85)return k;return '#1d1d1f';};
+  list.forEach((p,id)=>{const T=TEAMS[p.team],kd=p.kind,sk=typeof SKIN!=='undefined'?SKIN[id%SKIN.length]:'#c99a7a';
+    let top=lighter(p.c1),slv=null,leg=TROU[id%5],belt='#17181a',skin=kd==='pirelli'?sk:p.c2,cap=null,shoe='#17181a',bare=false;
+    if(kd==='pirelli'){top='#17171a';slv='#f2d100';leg='#17171a';belt='#f2d100';cap='#f2d100';}
+    else if(kd==='fia'){leg='#1b2233';cap='#1f3f8f';}
+    else if(kd==='engineer'){leg='#1e2026';cap=T?cap0(T):null;}
+    else if(kd==='mech'){leg=top;belt=new THREE.Color(top).multiplyScalar(.72).getStyle();cap=T?cap0(T):null;}
+    else{bare=id%3===0;shoe=id%2?'#d9d6cf':'#2a2623';if(id%4===1&&T)cap=cap0(T);}
+    const fig={id,sim:p,im:OIM,hr:.118,cap:!!cap,pos:V(),yaw:0,ph:id*1.7,mov:0,first:true,seat:!!p.seated,P:{hip:.9,pitch:.04,fL:V(),fR:V(),hL:V(),hR:V(),head:0}};
+    const p0=POSE[p.seated?'sit':'stand'];fig.P.hip=p0.hip;fig.P.pitch=p0.pitch;for(const k of ['fL','fR','hL','hR'])fig.P[k].copy(p0[k]);
+    OIM.torso.setColorAt(id,_c.set(top));OIM.pelvis.setColorAt(id,_c.set(kd==='pirelli'?belt:leg));OIM.helmet.setColorAt(id,_c.set(skin));
+    OIM.visor.setColorAt(id,_c.set(cap||HAIR[(id*5+2)%6]));OIM.brim.setColorAt(id,_c.set(cap||'#000'));OIM.brim.setMatrixAt(id,ZERO);
+    for(let j=0;j<8;j++)OIM.limb.setColorAt(id*8+j,_c.set(j<4?leg:j%2?(bare||kd==='fia'?skin:top):(slv||top)));
+    for(let j=0;j<2;j++){OIM.boot.setColorAt(id*2+j,_c.set(shoe));OIM.glove.setColorAt(id*2+j,_c.set(skin));}
+    others.push(fig);});
+  for(const im of Object.values(OIM))if(im.instanceColor)im.instanceColor.needsUpdate=true;})();
+const _om=new THREE.Matrix4(),_o1=V(),_o2=V();
+function updateOthers(dt){if(!OIM)return;const vis=IMs.torso.visible;for(const im of Object.values(OIM))im.visible=vis;if(!vis)return;
+  for(const g of others){const p=g.sim;
+    if(FAM==='A'){pitPt(p.x,p.y||0,p.z,_o1);pitPt(p.x+Math.cos(p.ry)*.4,p.y||0,p.z-Math.sin(p.ry)*.4,_o2);}
+    else{posAt(p.s,p.w,_o1);_o1.y+=G0+(p.y||0);posAt(p.s+Math.cos(p.ry)*.4,p.w+Math.sin(p.ry)*.4,_o2);}
+    let yaw=Math.atan2(_o2.x-_o1.x,_o2.z-_o1.z);if(p.kind==='engineer')yaw=wallYaw(p);
+    const step=g.first?0:Math.hypot(_o1.x-g.pos.x,_o1.z-g.pos.z);g.pos.copy(_o1);
+    if(g.first){g.yaw=yaw;g.first=false;}else{let dy=yaw-g.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));g.yaw+=dy*(1-Math.exp(-dt*8));}
+    const mv=p.moving&&step>0?clampK(step/Math.max(dt,.001)/(1.1*S),.35,1):0;g.mov=lerpK(g.mov,mv,1-Math.exp(-dt*7));
+    if(step<3*S)g.ph+=step/S*Math.PI/.62/Math.max(.5,g.mov);
+    g.P.head=p.moving?0:Math.sin(performance.now()*.00031+g.id*2.3)*.45;
+    drawFig(g,{pose:g.seat?'sit':p.kind==='mech'?'cart':'stand'},dt);
+    bodyIM.setMatrixAt(p.id,ZERO);if(typeof headIM!=='undefined')headIM.setMatrixAt(p.id,ZERO);
+    _M.compose(g.pos,_Qy.setFromAxisAngle(UP,g.yaw),_S.set(1,1,1));proxyIM.setMatrixAt(p.id,_M);}
+  for(const im of Object.values(OIM))im.instanceMatrix.needsUpdate=true;}
+// the pit wall faces the track
+function wallYaw(p){let b=frames[0],m=1e9;for(const f of frames){const d=f.O.distanceToSquared(_o1);if(d<m){m=d;b=f;}}return Math.atan2(-b.sd.x,-b.sd.z);}
+let dtO=.016;
 function hideCrew(){if(typeof bodyIM==='undefined')return;
   for(const f of frames)for(const fig of f.figs){const p=fig.sim;if(!p)continue;bodyIM.setMatrixAt(p.id,ZERO);if(typeof headIM!=='undefined')headIM.setMatrixAt(p.id,ZERO);
     if(p.tyre!==undefined&&typeof tyreSet==='function')tyreSet(p.tyre,0,0,-60,false,0,true);
     _M.compose(fig.pos,_Qy.setFromAxisAngle(UP,fig.yaw),_S.set(1,1,1));proxyIM.setMatrixAt(p.id,_M);}
+  updateOthers(dtO);
   bodyIM.instanceMatrix.needsUpdate=true;if(typeof headIM!=='undefined')headIM.instanceMatrix.needsUpdate=true;proxyIM.instanceMatrix.needsUpdate=true;proxyIM.computeBoundingSphere();}
 
 /* ---------- hooks ---------- */
 let errs=0;
 const _up=updatePeople;
-updatePeople=function(dt,a){_up(dt,a);if(!K.enabled)return;try{const t0=performance.now();update(Math.min(.1,dt||.016));hideCrew();K.ms=(K.ms||0)*.95+(performance.now()-t0)*.05;}catch(e){if(++errs>3){K.enabled=false;for(const im of Object.values(IMs))im.visible=false;console.error('[pit-kit] disabled',e);}}};
+updatePeople=function(dt,a){_up(dt,a);if(!K.enabled)return;try{const t0=performance.now();dtO=Math.min(.1,dt||.016);update(dtO);hideCrew();K.ms=(K.ms||0)*.95+(performance.now()-t0)*.05;}catch(e){if(++errs>3){K.enabled=false;for(const im of [...Object.values(IMs),...Object.values(OIM||{})])im.visible=false;console.error('[pit-kit] disabled',e);}}};
 // wheels come off and go on at the crew's time, not at a fixed .36 / .72 s
 for(const c of cars){const m=c.model;if(!m||!m.updateWheels||m._pkW)continue;const o=m.updateWheels;m._pkW=true;
   m.updateWheels=function(ds,hide){const k=K.wheelHide(c);if(k===null)return o.call(this,ds,hide);this.hid=k;return o.call(this,ds,k);};}
 // onboard: in the pit lane look along the car's own lane, not back across at the track
 if(typeof updateCamera==='function'&&typeof view!=='undefined'&&typeof selCar==='function'){const _uc=updateCamera;
   updateCamera=function(dt){const c=view.onboard?selCar():null;if(c&&c.inPit&&K.enabled){const L=c.lat;c.lat=L/.6;try{return _uc(dt);}finally{c.lat=L;}}return _uc(dt);};}
-K.frames=frames;K.figs=figs;K.stats={family:FAM,teams:NT,figures:NFIG,scale:S};
-console.info('[pit-kit] v1.0 on',FAM,NT,'teams',NFIG,'crew');
+K.frames=frames;K.figs=figs;K.others=others;K.stats={family:FAM,teams:NT,figures:NFIG,scale:S};
+console.info('[pit-kit] v1.2 on',FAM,NT,'teams',NFIG,'crew',others.length,'other people');
 })();
 /*F1PITKIT END*/
 </script>
