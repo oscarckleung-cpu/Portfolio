@@ -544,6 +544,18 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;paddin
   .file:hover{color:var(--ink)}.file:hover span{opacity:.8}
 }
 @media (prefers-reduced-motion:reduce){.win picture,.win picture img,.lap,.pick button{transition:none}}
+/*F1FILM*/
+.film{all:unset;box-sizing:border-box;position:absolute;inset:0;z-index:5;background:#000;display:none;cursor:pointer}
+.win.film-on .film{display:block}.win.film-on .say,.win.film-on .hit,.win.film-on picture{visibility:hidden}
+.film img,.film video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.film .go{position:absolute;left:50%;top:80%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:#E2AC34;color:#0B1D40;display:grid;place-items:center;transition:background 200ms ease}
+.film .go svg{width:42%}.film .tm{position:absolute;right:16px;bottom:14px;padding:5px 10px;border-radius:6px;background:#1a2132;color:#fff;font:600 .95rem/1.2 var(--sans)}
+.film:focus-visible{outline:3px solid #fff;outline-offset:-6px}
+@media (hover:hover){.film:hover .go{background:#fff}}
+.film.playing{cursor:default}.film.playing .go,.film.playing .tm,.film.playing img{display:none}
+#pick{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:640px){.film .go{top:72%;width:64px;height:64px;margin:-32px 0 0 -32px}
+  #pick{grid-template-columns:repeat(4,minmax(0,1fr))}#pick [data-film]{grid-column:1/-1;flex-direction:row;align-items:center;gap:12px;padding:6px;font-size:1.05rem}#pick [data-film] img{width:84px;height:48px}#pick [data-film] small{display:block}}
 </style>
 </head>
 <body>
@@ -594,12 +606,13 @@ footer{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;paddin
     <h2 id="f1-h">F1 Worlds</h2>
     <p class="intro">Playable 3D worlds of real circuits, built from track data. Pick one and drive around it.</p>
     <div class="block">
-      <div class="win" id="win" data-f1="/f1/">
+      <div class="win film-on" id="win" data-f1="/f1/">
         <picture class="on"><source media="(max-width:640px)" srcset="media/f1-monaco-tall.webp"><img src="media/f1-monaco.webp" alt="Monaco from above in F1 Worlds, with the whole track in view." width="1800" height="760" loading="lazy"></picture><picture><source media="(max-width:640px)" srcset="media/f1-spa-tall.webp"><img src="media/f1-spa.webp" alt="Spa from above in F1 Worlds, with the whole track in view." width="1800" height="760" loading="lazy"></picture><picture><source media="(max-width:640px)" srcset="media/f1-singapore-tall.webp"><img src="media/f1-singapore.webp" alt="Singapore from above in F1 Worlds, with the whole track in view." width="1800" height="760" loading="lazy"></picture><picture><source media="(max-width:640px)" srcset="media/f1-vegas-tall.webp"><img src="media/f1-vegas.webp" alt="Las Vegas from above in F1 Worlds, with the whole track in view." width="1800" height="760" loading="lazy"></picture>
         <a class="hit" href="/f1/#monaco-rascasse" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"></a>
         <div class="say" aria-live="polite"><h3>Monaco</h3><p>The tightest lap on the calendar. Run the race from race control, or ride the lap.</p><a class="btn gold" href="/f1/#monaco-rascasse" target="_blank" rel="noopener"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.8v10.4L12 7z" fill="currentColor"/></svg>Play this track</a></div>
+        <div class="film" id="film" role="button" tabindex="0" aria-label="Play the F1 Worlds film, 1 minute 6 seconds" data-src="f1/film/"><img src="f1/film/film-poster.webp" alt="" width="1600" height="900" loading="lazy"><span class="go"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.8v10.4L12 7z" fill="currentColor"/></svg></span><span class="tm">1:06</span></div>
       </div>
-      <div class="pick" id="pick" role="group" aria-label="Choose a track"><button type="button" aria-pressed="true" data-h="monaco-rascasse" data-n="Monaco" data-p="The tightest lap on the calendar. Run the race from race control, or ride the lap."><img src="media/f1-monaco-small.webp" alt="" width="168" height="120" loading="lazy"><span>Monaco<small>3.337 km</small></span></button><button type="button" aria-pressed="false" data-h="spa-raidillon" data-n="Spa" data-p="The longest lap of the season, with a 104 m climb through the forest."><img src="media/f1-spa-small.webp" alt="" width="168" height="120" loading="lazy"><span>Spa<small>7.004 km</small></span></button><button type="button" aria-pressed="false" data-h="singapore-sheares" data-n="Singapore" data-p="62 laps of street racing around Marina Bay. Call the Safety Car and the pit stops."><img src="media/f1-singapore-small.webp" alt="" width="168" height="120" loading="lazy"><span>Singapore<small>4.927 km</small></span></button><button type="button" aria-pressed="false" data-h="vegas-strip" data-n="Las Vegas" data-p="Down the Strip and around the Sphere. Run the race, or ride the lap."><img src="media/f1-vegas-small.webp" alt="" width="168" height="120" loading="lazy"><span>Las Vegas<small>6.201 km</small></span></button></div>
+      <div class="pick" id="pick" role="group" aria-label="Choose the film or a track"><button type="button" aria-pressed="true" data-film><img src="f1/film/film-small.webp" alt="" width="168" height="120" loading="lazy"><span>Watch the film<small>1:06</small></span></button><button type="button" aria-pressed="false" data-h="monaco-rascasse" data-n="Monaco" data-p="The tightest lap on the calendar. Run the race from race control, or ride the lap."><img src="media/f1-monaco-small.webp" alt="" width="168" height="120" loading="lazy"><span>Monaco<small>3.337 km</small></span></button><button type="button" aria-pressed="false" data-h="spa-raidillon" data-n="Spa" data-p="The longest lap of the season, with a 104 m climb through the forest."><img src="media/f1-spa-small.webp" alt="" width="168" height="120" loading="lazy"><span>Spa<small>7.004 km</small></span></button><button type="button" aria-pressed="false" data-h="singapore-sheares" data-n="Singapore" data-p="62 laps of street racing around Marina Bay. Call the Safety Car and the pit stops."><img src="media/f1-singapore-small.webp" alt="" width="168" height="120" loading="lazy"><span>Singapore<small>4.927 km</small></span></button><button type="button" aria-pressed="false" data-h="vegas-strip" data-n="Las Vegas" data-p="Down the Strip and around the Sphere. Run the race, or ride the lap."><img src="media/f1-vegas-small.webp" alt="" width="168" height="120" loading="lazy"><span>Las Vegas<small>6.201 km</small></span></button></div>
       <div class="more"><a class="btn gold" href="/f1/" target="_blank" rel="noopener">See all 23 tracks</a></div>
 
     </div>
@@ -831,8 +844,14 @@ function sizeCanvas(cv){const r=cv.getBoundingClientRect(),d=Math.min(devicePixe
 document.querySelectorAll('.play').forEach(b=>b.addEventListener('click',()=>{const v=$(b.dataset.v);v.controls=true;b.remove();v.play().catch(()=>{});}));
 
 /* ---- F1 window: pick a track ---- */
-(()=>{const w=$('win'),P=[...w.querySelectorAll('picture')],B=[...$('pick').children],h=w.querySelector('h3'),p=w.querySelector('p');
-  B.forEach((b,i)=>b.addEventListener('click',()=>{B.forEach(x=>x.setAttribute('aria-pressed',x===b));P.forEach((x,k)=>x.classList.toggle('on',k===i));
+(()=>{const w=$('win'),P=[...w.querySelectorAll('picture')],A=[...$('pick').children],F=$('film'),B=A.slice(1),h=w.querySelector('h3'),p=w.querySelector('p');
+  const show=b=>{A.forEach(x=>x.setAttribute('aria-pressed',x===b));w.classList.toggle('film-on',b===A[0])};
+  const stop=()=>{const v=F.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}F.classList.remove('playing');F.setAttribute('role','button');F.tabIndex=0};
+  const play=()=>{if(F.classList.contains('playing'))return;const v=document.createElement('video');v.controls=true;v.playsInline=true;v.poster=F.querySelector('img').src;v.setAttribute('aria-label','F1 Worlds film');
+    v.src=F.dataset.src+(matchMedia('(max-width:640px)').matches?'f1-worlds-film-phone.mp4':'f1-worlds-film.mp4');F.classList.add('playing');F.removeAttribute('role');F.removeAttribute('tabindex');F.append(v);v.focus();v.play().catch(()=>{})};
+  F.addEventListener('click',play);F.addEventListener('keydown',e=>{if(e.target===F&&(e.key==='Enter'||e.key===' ')){e.preventDefault();play()}});
+  A[0].addEventListener('click',()=>{show(A[0]);play()});
+  B.forEach((b,i)=>b.addEventListener('click',()=>{stop();show(b);P.forEach((x,k)=>x.classList.toggle('on',k===i));
     h.textContent=b.dataset.n;p.textContent=b.dataset.p;w.querySelectorAll('a').forEach(a=>a.href=w.dataset.f1+'#'+b.dataset.h);}));
 })();
 

@@ -207,6 +207,12 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 nav .links #nl{align-self:center;padding:9px 16px;border-radius:999px;background:var(--ink);color:#081226;font-weight:700;white-space:nowrap;transition:background .2s}
 nav .links #nl:hover{background:var(--gold);color:#081226}
 .bar .back{background:var(--gold);color:#081226;font-weight:700}
+/*F1FILM*/
+.btn.film{border-color:var(--gold);color:var(--gold)}
+#filmbox{margin:0;padding:0;border:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;background:#000}
+#filmbox::backdrop{background:#000}#filmbox video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+#filmx{all:unset;cursor:pointer;position:absolute;z-index:2;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));min-height:44px;padding:0 18px;display:flex;align-items:center;border-radius:999px;background:var(--gold);color:#081226;font:700 15px/1 Saira,system-ui,sans-serif}
+#filmx:focus-visible{outline:2px solid #fff;outline-offset:3px}
 </style></head><body>
 <nav><div class="wrap"><a class="brand" href="#top"><span class="mono">OL</span>F1 Worlds</a><div class="links"><a href="#season">Season</a><a href="#worlds">Worlds</a><a href="#how-car-works">The car</a><a href="#why">Why</a><a href="#case">How I built it</a><a href="../" id="nl">← Portfolio</a></div></div></nav>
 <header class="hero bp" id="top"><div class="wrap hgrid">
@@ -214,7 +220,7 @@ nav .links #nl:hover{background:var(--gold);color:#081226}
 <div class="flap" id="flap" aria-hidden="true"></div>
 <h1 class="h" id="hh">The 2026 season.<br><em>Living 3D worlds.</em></h1>
 <p class="lede"><span id="hl">Interactive simulations of the 2026 Formula 1 season</span>, on real circuit layouts with the real starting grids. Run the race from race control, manage a city full of fans, or race today's cars on circuits that no longer exist.</p>
-<div class="cta"><button class="btn p" id="enter">Enter Rascasse ▶</button><a class="btn s" href="#case">How I built it</a></div>
+<div class="cta"><button class="btn p" id="enter">Enter Rascasse ▶</button><a class="btn s" href="#case">How I built it</a><button class="btn s film" id="filmgo" type="button">▶ Watch the film</button></div>
 </div>
 <div class="stage" id="stage"><canvas id="cv" aria-label="Circuit drawn in particles"></canvas><div class="lbl" id="slbl"></div></div>
 </div></header>
@@ -540,4 +546,10 @@ const GEO={australia:[-37.8497,144.968,'036'],shanghai:[31.3389,121.2197,'156'],
 
 addEventListener('hashchange',route);route();
 }
-</script></body></html>
+</script><dialog id="filmbox" aria-label="F1 Worlds film"><button id="filmx" type="button">Close ✕</button></dialog>
+<script>(()=>{const d=document.getElementById('filmbox'),g=document.getElementById('filmgo');let o='';
+g.addEventListener('click',()=>{const v=document.createElement('video');v.controls=true;v.playsInline=true;v.poster='film/film-poster.webp';v.setAttribute('aria-label','F1 Worlds film');
+v.src='film/'+(matchMedia('(max-width:640px)').matches?'f1-worlds-film-phone.mp4':'f1-worlds-film.mp4');d.append(v);o=document.body.style.overflow;document.body.style.overflow='hidden';d.showModal();v.focus();v.play().catch(()=>{})});
+document.getElementById('filmx').addEventListener('click',()=>d.close());
+d.addEventListener('close',()=>{const v=d.querySelector('video');if(v){v.pause();v.removeAttribute('src');v.load();v.remove()}document.body.style.overflow=o;g.focus({preventScroll:true})})})();</script>
+</body></html>
