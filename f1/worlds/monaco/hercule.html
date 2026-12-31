@@ -2207,6 +2207,7 @@ THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera, target
 })();
 </script>
 <!-- F1MENUS:END -->
+<!-- F1FIX3 roads -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2647,17 +2648,18 @@ for (let p = 0; p < 22; p++){ const s = -10 - p * 8, lat = (p % 2 ? 1.6 : -1.6);
 const PIT0 = sOf(57), PIT1 = sOf(2) + T.L;
 const pitLat = s => -6 - 12 * smooth(PIT0, PIT0 + 60, s) * (1 - smooth(PIT1 - 60, PIT1, s));
 { const n = 180, pos = [], col = [], idx = []; const c = new THREE.Color('#686e75');
-  for (let i = 0; i < n; i++){ const s = PIT0 + (PIT1 - PIT0) * i / (n - 1); const lt = pitLat(s); const a = along(s, lt - 3.2), b = along(s, lt + 3.2); pos.push(a.x, a.y + .17, a.z, b.x, b.y + .17, b.z); col.push(c.r, c.g, c.b, c.r, c.g, c.b); if (i < n - 1){ const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+  for (let i = 0; i < n; i++){ const s = PIT0 + (PIT1 - PIT0) * i / (n - 1); const lt = pitLat(s); const e = Math.min(1, i / 16, (n - 1 - i) / 16), w = .04 + .96 * e * e * (3 - 2 * e); const a = along(s, lt + 3.2 - 6.4 * w), b = along(s, lt + 3.2); pos.push(a.x, a.y + .17, a.z, b.x, b.y + .17, b.z); col.push(c.r, c.g, c.b, c.r, c.g, c.b); if (i < n - 1){ const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); m.receiveShadow = true; scene.add(m); }
 // pit garages (team colours)
 const GARAGE_ORDER = ['mercedes', 'redbull', 'ferrari', 'mclaren', 'alpine', 'rb', 'williams', 'audi', 'haas', 'cadillac', 'aston'];
 // F1FIX: the pit lane and garages stand on a solid apron (crews at the edge of the thin lane were standing on air)
 { const top = [], strip = (a, b, n, la, lb, ha, hb) => { const o = top.length / 3; for (let i = 0; i <= n; i++){ const s = a + (b - a) * i / n; const p = along(s, la(s)), q = along(s, lb(s)); top.push(p.x, p.y + ha, p.z, q.x, q.y + hb, q.z); if (i < n){ const k = o + i * 2; ix.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } } }, ix = [];
-  const s0 = PIT0 + 80, s1 = PIT0 + 90 + GARAGE_ORDER.length * 13, inn = s => pitLat(s) - 3, out = () => -33.6, e = 3.2;
+  const s0 = PIT0 + 62, s1 = PIT0 + 108 + GARAGE_ORDER.length * 13, inn = s => pitLat(s) - 3, out = (s = s0) => { const q = Math.min(1, Math.max(0, Math.min(s - s0, s1 - s) / 18)); return inn(s) - .3 + (-33.3 - inn(s)) * q * q * (3 - 2 * q); }, e = 3.2;
   strip(s0, s1, 90, inn, out, .15, .15); strip(s0, s1, 90, out, out, .15, -1.6);
   for (const s of [s0, s1]) { const o = top.length / 3; for (const l of [inn(s), out()]) for (const h of [.15, -1.6]){ const p = along(s, l); top.push(p.x, p.y + h, p.z); } ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }
-  for (const d of [-e, e]) strip(PIT0, PIT1, 200, s => pitLat(s) + d, s => pitLat(s) + d, .16, -1.6);
+  const tp = s => { const q = Math.min(1, Math.max(0, Math.min(s - PIT0, PIT1 - s) / ((PIT1 - PIT0) * 16 / 179))); return .04 + .96 * q * q * (3 - 2 * q); };
+  for (const d of [-e, e]) strip(PIT0, PIT1, 200, s => pitLat(s) + (d < 0 ? e - 2 * e * tp(s) : e), s => pitLat(s) + (d < 0 ? e - 2 * e * tp(s) : e), .16, -1.6);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(top, 3)); g.setIndex(ix); g.computeVertexNormals();
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#c9ccca', roughness: .95, side: THREE.DoubleSide })); m.receiveShadow = true; scene.add(m); }
 GARAGE_ORDER.forEach((tk, k) => { const s = PIT0 + 90 + k * 13; const p = along(s, -28); const g = new THREE.Mesh(new THREE.BoxGeometry(12, 5, 10), clay('#f1f3f4')); g.position.set(p.x, p.y + 2.5, p.z); g.rotation.y = Math.atan2(p.tx, p.tz); scene.add(setShadow(g));

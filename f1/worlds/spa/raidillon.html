@@ -2220,6 +2220,7 @@ window.SPA_REAL = {"source":"Track centreline: OpenStreetMap contributors (ODbL)
 })();
 </script>
 <!-- F1MENUS:END -->
+<!-- F1FIX3 roads -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2814,7 +2815,7 @@ const wetAll=ribbon(0,L,DS*3,()=>[-HALF,HALF],()=>[.35,.35],wetMatAll,null,{rece
 // pit lane
 {
   const matP=new THREE.MeshStandardMaterial({color:'#6b7072',roughness:.9});
-  ribbon(Z.pitIn,Z.pitIn+Z.pitLen,4,(s)=>{const u=pitU(s),o=pitOffset(u),k=smooth(.8,1,o/PIT_W);return [Math.max(HALF-1,o-lerp(7,8.6,k)),o+lerp(7,27.6*PK/2.3,k)];},()=>[.24,.24],matP);
+  ribbon(Z.pitIn,Z.pitIn+Z.pitLen,4,(s)=>{const u=pitU(s),o=pitOffset(u),k=smooth(.8,1,o/PIT_W);const e=clamp(Math.min(u,Z.pitLen-u)/26,0,1),w=.05+.95*e*e*(3-2*e),a=Math.max(HALF-1,o-lerp(7,8.6,k));return [a,a+(o+lerp(7,27.6*PK/2.3,k)-a)*w];},()=>[.24,.24],matP);
   // fast lane / working lane lines and the 80 km/h limit lines
   const s0=Z.pitIn+110,s1=Z.pitIn+Z.pitLen-170;
   ribbon(s0,s1,4,(s)=>{const o=pitOffset(pitU(s));return [o-8.3,o-7.8];},()=>[.3,.3],matLine);

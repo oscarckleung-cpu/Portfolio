@@ -2162,6 +2162,7 @@ THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera, target
 })();
 </script>
 <!-- F1MENUS:END -->
+<!-- F1FIX3 roads -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2406,6 +2407,55 @@ const eur = n => '€' + (n % 1 ? n.toFixed(2) : fmt(n));
 const hhmm = m => { m = ((m % 1440) + 1440) % 1440; const h = Math.floor(m/60), mi = Math.floor(m%60); return String(h).padStart(2,'0') + ':' + String(mi).padStart(2,'0'); };
 function store(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
 
+/*F1ROADS START  road ends, junctions, turning circles and paving (shared by all worlds) */
+function RD_near(x, z, P){ let b = { d:1e9 }; for (let i=1;i<P.length;i++){ const a=P[i-1], c=P[i], dx=c[0]-a[0], dz=c[1]-a[1], l=dx*dx+dz*dz; let t = l ? ((x-a[0])*dx+(z-a[1])*dz)/l : 0; t = Math.max(0, Math.min(1, t)); const px=a[0]+dx*t, pz=a[1]+dz*t, d=Math.hypot(x-px, z-pz); if (d < b.d){ const q=Math.sqrt(l)||1; b = { d, x:px, z:pz, i:i-1, t, tx:dx/q, tz:dz/q }; } } return b; }
+/* give every loose road end a proper finish: on to the next road, on to the edge of the land, up to the circuit barrier, or (returned) a turning circle */
+function RD_fix(list, box, build, o={}){
+  const loose = [], edge = o.edge || 115, snap = o.snap || 48, wet = (x,z) => { try { return o.water ? !!o.water(x,z) : false; } catch(e){ return false; } };
+  const polys = list.map(r => build(r.pts, r.closed));
+  list.forEach((r, j) => { if (r.closed || r.elev) return; const P = r.pts = r.pts.map(p => p.slice());
+    for (const at of [1, 0]){ const n=P.length, e=at?P[n-1]:P[0], q=at?P[n-2]:P[1]; let dx=e[0]-q[0], dz=e[1]-q[1]; const l=Math.hypot(dx,dz)||1; dx/=l; dz/=l;
+      const put = p => { if (Math.hypot(p[0]-e[0], p[1]-e[1]) < 14 && n > 2){ if (at) P[n-1] = p; else P[0] = p; } else if (at) P.push(p); else P.unshift(p); };
+      const de = Math.min(e[0]-box.x0, box.x1-e[0], e[1]-box.z0, box.z1-e[1]); if (de < 3) continue;
+      if (at && r.park && o.parks){ const k = o.parks.find(p => p.id === r.park); if (k){ const ax=k.x-e[0], az=k.z-e[1], m=Math.hypot(ax,az)||1; P.push([e[0]+ax/m*9, e[1]+az/m*9]); continue; } }
+      let b = { d:1e9 }; polys.forEach((Q, i) => { if (i === j || list[i].elev) return; const h = RD_near(e[0], e[1], Q); if (h.d < b.d) b = h; });
+      if (b.d < 1.5) continue; if (b.d < 16){ put([b.x, b.z]); continue; }
+      if (de < edge){ let t = 1e9; if (dx > .02) t = Math.min(t, (box.x1-e[0])/dx); if (dx < -.02) t = Math.min(t, (box.x0-e[0])/dx); if (dz > .02) t = Math.min(t, (box.z1-e[1])/dz); if (dz < -.02) t = Math.min(t, (box.z0-e[1])/dz);
+        let c = [e[0]+dx*t, e[1]+dz*t]; if (t > de*2.4){ c = e.slice(); if (de === e[0]-box.x0) c[0] = box.x0; else if (de === box.x1-e[0]) c[0] = box.x1; else if (de === e[1]-box.z0) c[1] = box.z0; else c[1] = box.z1; }
+        if (!wet((e[0]+c[0])/2, (e[1]+c[1])/2)){ if (Math.hypot(c[0]-e[0], c[1]-e[1]) < 30 && n > 2){ if (at) P[n-1] = c; else P[0] = c; } else put(c); continue; } }
+      if (b.d < snap){ put([b.x, b.z]); continue; }
+      if (o.track){ const h = o.track(e[0], e[1]); if (h){ const d = Math.hypot(h.x-e[0], h.z-e[1]); if (d > h.half + 1){ const k = (d-h.half)/d; put([e[0]+(h.x-e[0])*k, e[1]+(h.z-e[1])*k]); } continue; } }
+      loose.push({ r, at });
+    } });
+  return loose; }
+/* meeting roads share one height, so junctions have no step */
+function RD_settle(polys, ys){ for (let j=1;j<polys.length;j++){ const P=polys[j], Y=ys[j], n=P.length, A=[]; for (let k=0;k<n;k++){ let v=null; for (let i=0;i<j && v===null;i++){ const h = RD_near(P[k][0], P[k][1], polys[i]); if (h.d < 4) v = ys[i][h.i]*(1-h.t) + ys[i][h.i+1]*h.t; } if (v !== null) A.push([k, v]); }
+  if (!A.length) continue; const Z=Y.slice(); for (let k=0;k<n;k++){ let b=1e9, v=0; for (const a of A){ const d=Math.abs(a[0]-k); if (d < b){ b=d; v=a[1]; } } const t=Math.min(1, b/10); Y[k] = v + (Z[k]-v)*t*t*(3-2*t); } } }
+/* on steep ground the road sits on the highest point under it, never below the soil */
+function RD_lift(P, Y, half, h){ const n=P.length, U=Y.slice(); for (let k=0;k<n;k++){ const a=P[Math.max(0,k-1)], b=P[Math.min(n-1,k+1)]; let tx=b[0]-a[0], tz=b[1]-a[1]; const l=Math.hypot(tx,tz)||1; tx/=l; tz/=l; for (const s of [-1,-.5,0,.5,1]) for (const f of [-1.5,0,1.5]) U[k] = Math.max(U[k], h(P[k][0]-tz*half*s+tx*f, P[k][1]+tx*half*s+tz*f)-.06); } for (let k=0;k<n;k++) Y[k] = Math.max(U[k], ((U[k-1]??U[k])+(U[k+1]??U[k]))/2); }
+/* no centre line inside a junction */
+let RD_polys = []; const RD_jx = new Map();
+function RD_off(P, i){ let a = RD_jx.get(P); if (!a){ const me = RD_polys.findIndex(q => q[0] === P); a = P.map((p, k) => { const u=P[Math.max(0,k-1)], v=P[Math.min(P.length-1,k+1)], l=Math.hypot(v[0]-u[0],v[1]-u[1])||1; const dx=(v[0]-u[0])/l, dz=(v[1]-u[1])/l; return RD_polys.some((q, j) => { if (j === me || q[2]) return false; const h = RD_near(p[0], p[1], q[0]); if (h.d > q[1]+3.5) return false; return Math.abs(dx*h.tx+dz*h.tz) < .86 || j < me; }); }); RD_jx.set(P, a); } return a[i] || a[Math.min(i+1, a.length-1)]; }
+/* turning circle at a road that ends: round tarmac, kerbed planted island */
+function RD_ring(e, R){ const p = []; for (let k=0;k<=16;k++){ const a=k/16*Math.PI*2; p.push([e.x+Math.cos(a)*R*.62, e.z+Math.sin(a)*R*.62]); } p.push([e.x, e.z], [e.x+.5, e.z]); return p; }
+function RD_loop(e, R, road, green=0x7f9f63, parent=scene){ const g = new THREE.Group(), y = e.y; const add = (geo, col, yy, po) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color:col, roughness:.9, polygonOffset:!!po, polygonOffsetFactor:-1.5, polygonOffsetUnits:-1.5 })); m.position.set(e.x, yy, e.z); m.receiveShadow = true; m.castShadow = !po; g.add(m); return m; };
+  add(new THREE.CircleGeometry(R, 40).rotateX(-Math.PI/2), road, y+.2, 1); add(new THREE.RingGeometry(R-.02, R+.45, 40).rotateX(-Math.PI/2), 0xd9d5ca, y+.21, 1); add(new THREE.CylinderGeometry(R*.34, R*.34, .5, 28), 0xd9d5ca, y+.25); add(new THREE.CylinderGeometry(R*.34-.45, R*.34-.45, .56, 28), green, y+.27); parent.add(g); return g; }
+/* road strip draped over the ground, own height at each edge */
+function RD_drape(P, half, h, lift, mat, parent=scene){ const pos=[], idx=[]; P.forEach((p,k) => { const a=P[Math.max(0,k-1)], b=P[Math.min(P.length-1,k+1)]; let tx=b[0]-a[0], tz=b[1]-a[1]; const l=Math.hypot(tx,tz)||1; tx/=l; tz/=l; const w = typeof half === 'function' ? half(k) : half; const L=[p[0]-tz*w, p[1]+tx*w], R=[p[0]+tz*w, p[1]-tx*w]; const m = h(p[0],p[1]); const yl=Math.max(h(L[0],L[1]), 2*m-h(R[0],R[1])), yr=Math.max(h(R[0],R[1]), 2*m-h(L[0],L[1])); pos.push(L[0], yl+lift, L[1], R[0], yr+lift, R[1]); if (k < P.length-1){ const i=k*2; idx.push(i,i+2,i+1, i+1,i+2,i+3); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; parent.add(m); return m; }
+/* smooth path between two points with set directions */
+function RD_bez(a, ta, b, tb, n=24, f=.42){ const L=Math.hypot(b[0]-a[0], b[1]-a[1])*f, p=[]; for (let i=0;i<=n;i++){ const t=i/n, u=1-t, c0=u*u*u, c1=3*u*u*t, c2=3*u*t*t, c3=t*t*t; p.push([a[0]*c0+(a[0]+ta[0]*L)*c1+(b[0]-tb[0]*L)*c2+b[0]*c3, a[1]*c0+(a[1]+ta[1]*L)*c1+(b[1]-tb[1]*L)*c2+b[1]*c3]); } return p; }
+/* open country lane: leave with the given heading, keep clear of the circuit and other roads, run to the edge of the land */
+function RD_route(x, z, dx, dz, box, dist, wet){ let best=null; const h0=Math.atan2(dz,dx); for (let c=-9;c<=9;c++) for (const c2 of [0,-1,1]){ const p=[[x,z]]; let h=h0, px=x, pz=z, ok=true, mn=1e9; for (let s=0;s<1600;s+=6){ h += (s < 150 ? c*.009*6/9*1.6 : s < 320 ? c2*.004*6 : 0); px += Math.cos(h)*6; pz += Math.sin(h)*6; if (px<box.x0||px>box.x1||pz<box.z0||pz>box.z1){ px=Math.max(box.x0,Math.min(box.x1,px)); pz=Math.max(box.z0,Math.min(box.z1,pz)); p.push([px,pz]); break; } const d = dist(px,pz); if (s > 24) mn=Math.min(mn,d); if ((s > 40 && d < 20) || (wet && wet(px,pz))){ ok=false; break; } p.push([px,pz]); }
+    if (!ok) continue; const sc = p.length*6 + Math.abs(c)*14 + Math.abs(c2)*30 - Math.min(60,mn)*2; if (!best || sc < best.sc) best = { sc, p }; } return best && best.p; }
+/* surface drawings: paving, mown grass, roof panels, painted bays */
+function RD_tex(kind, base, w, d, unit){ const c=document.createElement('canvas'), S=512; c.width=c.height=S; const x=c.getContext('2d'), b=new THREE.Color(base); const col=(k)=>{ const q=b.clone(); q.offsetHSL(0,0,k); return '#'+q.getHexString(); }; let sd=7; const R=()=>(sd=sd*16807%2147483647)/2147483647; x.fillStyle=col(0); x.fillRect(0,0,S,S);
+  if (kind==='pave'){ const n=8, q=S/n; for (let i=0;i<n;i++) for (let j=0;j<n;j++){ x.fillStyle=col((R()-.5)*.055); x.fillRect(i*q,j*q,q,q); } x.strokeStyle=col(-.11); x.lineWidth=2.2; for (let i=0;i<=n;i++){ x.beginPath(); x.moveTo(i*q,0); x.lineTo(i*q,S); x.moveTo(0,i*q); x.lineTo(S,i*q); x.stroke(); } x.fillStyle=col(-.13); x.fillRect(0,0,S,q*.5); x.fillRect(0,0,q*.5,S); }
+  else if (kind==='grass'){ x.fillStyle=col(.035); x.fillRect(0,0,S/2,S); x.fillStyle=col(-.03); x.fillRect(S/2,0,S/2,S); for (let i=0;i<2600;i++){ x.fillStyle=col((R()-.5)*.09); x.fillRect(R()*S,R()*S,2,5); } }
+  else { x.strokeStyle=col(-.09); x.lineWidth=5; x.strokeRect(0,0,S,S); x.lineWidth=2; for (let i=1;i<4;i++){ x.beginPath(); x.moveTo(0,i*S/4); x.lineTo(S,i*S/4); x.stroke(); } }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; const u=unit||(kind==='pave'?16:kind==='grass'?14:12); t.repeat.set(Math.max(1,Math.round(w/u)), kind==='grass'?1:Math.max(1,Math.round(d/u))); return t; }
+function RD_mat(kind, base, w, d, unit){ return new THREE.MeshStandardMaterial({ color:0xffffff, map:RD_tex(kind,base,w,d,unit), roughness:.92 }); }
+/*F1ROADS END*/
 class Grid2 {
   constructor(cell){ this.c=cell; this.m=new Map(); }
   key(ix,iz){ return ix*100003+iz; }
@@ -2611,12 +2661,21 @@ const ROADS = {
   // Basse Corniche from Cap d'Ail through Fontvieille to Place d'Armes (out and back)
   west:  { name:'Basse Corniche', closed:false, pts:[[-1900,372],[-1560,382],[-1300,404],[-1150,372],[-960,360],[-780,356],[-690,344],[-650,300],[-640,200],[-600,80],[-560,-60],[-580,-180],[-612,-264]] },
   // Beausoleil road up the hill
-  beau:  { name:'Avenue de Verdun', closed:false, pts:[[150,-296],[226,-470],[268,-600],[330,-760],[420,-960],[470,-1250]] },
+  beau:  { name:'Avenue de Verdun', closed:false, pts:[[150,-296],[226,-470],[258,-590],[380,-672],[640,-700],[960,-706],[1300,-694],[1700,-700]] },
   // Rock access
-  rock:  { name:'Avenue de la Porte Neuve', closed:false, pts:[[-640,330],[-660,420],[-640,500],[-560,520],[-470,520]] },
+  rock:  { name:'Avenue de la Porte Neuve', closed:false, pts:[[-640,330],[-660,420],[-640,500],[-560,518],[-500,509],[-471,508]] },
 };
+const RD_loose = RD_fix(Object.values(ROADS), TER, (q,c) => { const a = buildPolyline(q, 4, c); if (c) a.push(a[0]); return a; }, { track:(x,z) => { const n = trackGrid.nearest(x, z, 70); return n ? { x:n.x, z:n.z, half:TRACK_W/2+3.2 } : null; }, water:typeof isWater === 'function' ? isWater : null });
 for (const k in ROADS){ const r = ROADS[k]; r.poly = buildPolyline(r.pts, 4, r.closed); r.ys = smoothHeights(r.poly, r.closed); }
+const RD_list = Object.values(ROADS); { const L = RD_list.filter(r => !r.elev); RD_settle(L.map(r => r.poly), L.map(r => r.ys)); } RD_polys = RD_list.map(r => [r.poly, 4.6, !!r.elev]);
+const RD_loops = RD_loose.map(({ r, at }) => { const P=r.poly, Y=r.ys, n=P.length, e=at?P[n-1]:P[0], q=at?P[n-3]:P[2], l=Math.hypot(e[0]-q[0], e[1]-q[1])||1; return { x:e[0]+(e[0]-q[0])/l*8, z:e[1]+(e[1]-q[1])/l*8, y:at?Y[n-1]:Y[0], R:11 }; });
 for (const k in ROADS){ const r = ROADS[k]; carve(r.poly, r.ys, 4.5, 14); }
+RD_loops.forEach(c => { const g = RD_ring(c, c.R); carve(g, g.map(()=>c.y), 6, 12); });
+for (const k in ROADS){ const r = ROADS[k]; RD_lift(r.poly, r.ys, 4.6, getH); }
+/* Rocher terraces: cut the north face of the Rock back so the stepped stand sits in it instead of floating on a cliff */
+const RTER = { x0:-528, x1:-318, z0:402, z1:448, tiers:8 };
+{ let lo = 1e9, top = -1e9, hi = -1e9; for (let x=RTER.x0;x<=RTER.x1;x+=6){ const f = groundH(x, 398); lo = Math.min(lo, f); top = Math.max(top, f); for (const z of [448,451,454]) hi = Math.max(hi, groundH(x, z)); } RTER.yb = Math.max(5, Math.min(top+.5, lo+9)); RTER.lo = lo; RTER.yt = hi+.35;
+  for (let j=0;j<TER.nz;j++) for (let i=0;i<TER.nx;i++){ const x=TER.x0+i*TER.step, z=TER.z0+j*TER.step, id=j*TER.nx+i; if (WATER[id] || x < RTER.x0-13 || x > RTER.x1+13 || z < RTER.z0-3 || z > RTER.z1-3) continue; HGT[id] = Math.min(HGT[id], Math.max(RTER.yb-1.6, RTER.yb+(z-RTER.z0)/(RTER.z1-RTER.z0)*(RTER.yt-RTER.yb)-6)); } }
 
 /* =====================================================================
    4. GEOMETRY HELPERS + INSTANCING
@@ -2817,6 +2876,11 @@ const PIT = {};
   const pc = mid.p.clone().addScaledVector(inN, 11);
   PIT.center = pc; PIT.n = inN; PIT.t = mid.t.clone(); PIT.len = L; PIT.ang = tAng;
   const lane = new THREE.Mesh(new THREE.BoxGeometry(7, 0.3, L), M.track); lane.position.set(pc.x, mid.p.y + 0.05, pc.z); lane.rotation.y = tAng; lane.receiveShadow = true; scene.add(lane);
+  { const gy = (x,z) => { const n = trackGrid.nearest(x, z, 90); return Math.max(n ? trackPts[n.v].y : mid.p.y, groundH(x, z)); }; const L = lane.geometry.parameters.depth, lm = new THREE.MeshStandardMaterial({ color:M.track.color, roughness:M.track.roughness, polygonOffset:true, polygonOffsetFactor:-1.6, polygonOffsetUnits:-1.6 }); const paths = [];
+    for (const s of [-1, 1]){ const e = [pc.x+mid.t.x*s*L/2, pc.z+mid.t.z*s*L/2], n = trackGrid.nearest(e[0], e[1], 80); if (!n || n.d < TRACK_W/2+7/2-1) continue; const T = trackTan[n.v], d = T.x*mid.t.x*s+T.z*mid.t.z*s > 0 ? 1 : -1, j = (n.v + d*Math.round(74/(trackLen/TN)) + TN) % TN, q = trackPts[j], t = trackTan[j]; let nx=-t.z, nz=t.x; if ((e[0]-n.x)*-T.z+(e[1]-n.z)*T.x < 0){ nx=-nx; nz=-nz; }
+      const b = [q.x+nx*(TRACK_W/2-.7), q.z+nz*(TRACK_W/2-.7)], P = RD_bez(e, [mid.t.x*s, mid.t.z*s], b, [t.x*d, t.z*d], 30); paths.push(P); RD_drape(P, k => 7/2*(k < 20 ? 1 : 1-.86*(k-20)/10), gy, .16, lm); markClear(P, 9); }
+    { const P = []; for (let s=-L/2;s<=L/2+.01;s+=L/60){ const x=pc.x+mid.t.x*s, z=pc.z+mid.t.z*s, n=trackGrid.nearest(x, z, 60); if (!n || n.d > TRACK_W/2+7/2-1.5) P.push([x, z]); } if (P.length > 8){ RD_drape(P, 7/2, gy, .17, lm); lane.visible = false; } }
+    for (const o of scene.children){ const g = o.isMesh && !o.isInstancedMesh && o.geometry, a = g && g.index && g.attributes.position; if (!a || a.count > 9000 || a.count < 400 || Math.abs(a.getX(0)-a.getX(1)) > .01 || Math.abs(a.getZ(0)-a.getZ(1)) > .01) continue; const I = g.index, keep = []; for (let i=0;i<I.count;i+=3){ let cut = false; for (let k=0;k<3 && !cut;k++){ const v=I.getX(i+k), x=a.getX(v), z=a.getZ(v); for (const P of paths) if (RD_near(x, z, P).d < 7/2+.4){ cut = true; break; } } if (!cut) keep.push(I.getX(i), I.getX(i+1), I.getX(i+2)); } if (keep.length < I.count) g.setIndex(keep); } }
   const gar = new THREE.Group();
   const gc = mid.p.clone().addScaledVector(inN, 21);
   const gy = getH(gc.x, gc.z);
@@ -2841,9 +2905,10 @@ CORNERS.forEach(c => { const a = trackAt(U(c.i)); c.pos = a.p.clone(); });
   const roadC = new THREE.Color(0x8f9395), lineC = new THREE.Color(0xe6e4dc);
   const rm = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.9, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1 });
   const dm = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:.8, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2 });
+  RD_loops.forEach(c => { RD_loop(c, c.R, roadC); markSpot(c.x, c.z, 16); });
   for (const k in ROADS){ const r = ROADS[k];
     const m = new THREE.Mesh(ribbonOff(r.poly, r.ys, 0, 4.6, 0.18, (i,c)=>c.copy(roadC), r.closed), rm); m.receiveShadow = true; scene.add(m);
-    scene.add(new THREE.Mesh(ribbonOff(r.poly, r.ys, 0, 0.2, 0.22, (i,c)=>c.copy(Math.floor(i/2)%2 ? roadC : lineC), r.closed), dm));
+    scene.add(new THREE.Mesh(ribbonOff(r.poly, r.ys, 0, 0.2, 0.22, (i,c)=>c.copy(Math.floor(i/2)%2 || RD_off(r.poly, i) ? roadC : lineC), r.closed), dm));
     markClear(r.poly, 10);
   }
 }
@@ -2930,10 +2995,19 @@ function placeGroup(g, x, z, ry, yOff=0){ g.position.set(x, groundH(x,z)+yOff, z
   const fp = new THREE.Mesh(boxUp(0.3,10,0.3), M.dark); fp.position.set(-40,31.8,-24);
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(6,4), new THREE.MeshStandardMaterial({ color:0xffffff, side:THREE.DoubleSide, map:canvasTex(16,16,(x)=>{ x.fillStyle='#ce1126'; x.fillRect(0,0,16,8); x.fillStyle='#fff'; x.fillRect(0,8,16,8); }) }));
   flag.position.set(-37,39.5,-24); LM.flag = flag;
-  const court = new THREE.Mesh(boxUp(64,0.4,32), mat(0xe9dcc4)); court.position.set(0,0,0);
+  const court = new THREE.Mesh(boxUp(64,0.4,32), RD_mat('pave', 0xd9cbb0, 64, 32, 12)); court.position.set(0,0,0);
   g.add(w1,w2,w3,w4,r1,r4,tw,fp,flag,court);
   LM.palace = placeGroup(g, -392, 575, 0); markRect(-392,575,110,72);
-  const sq = new THREE.Mesh(boxUp(120,0.4,60), mat(0xeadfca)); placeGroup(sq, -392, 505, 0); markRect(-392,505,120,60);
+  const sq = new THREE.Mesh(boxUp(120,0.4,60), RD_mat('pave', 0xd9cbb0, 120, 60)); placeGroup(sq, -392, 505, 0); markRect(-392,505,120,60);
+  { // paved carriage way to the palace gate, kerb, lamps, bollards where the road ends, cannon and trees in tubs
+    const parts = [], y0 = sq.position.y+.4, B = (x,y,z,w,h,d,c) => parts.push([boxUp(w,h,d).translate(x,y,z), c]);
+    for (const s of [-1,1]){ B(-392, y0-.35, 505+s*30.3, 121.6, .5, .6, 0xb9a986); B(-392+s*60.3, y0-.35, 505, .6, .5, 60, 0xb9a986); }
+    B(-392, y0, 505, 9, .03, 60, 0xb79f83); for (const s of [-1,1]) B(-392+s*4.8, y0, 505, .5, .05, 60, 0xf0e8d6); B(-425, y0, 505, 57, .03, 9, 0xb79f83); for (const s of [-1,1]) B(-425, y0, 505+s*4.8, 57, .05, .5, 0xf0e8d6);
+    for (let z=482;z<=528;z+=3.2) B(-450.4, y0, z, .5, 1.1, .5, 0x4a4a46);
+    for (const x of [-440,-416,-368,-344]) for (const z of [481,529]){ B(x, y0, z, .3, 6, .3, 0x4a4a46); B(x, y0+6, z, 1, 1, 1, 0xf7efd8); }
+    for (const x of [-428,-404,-380,-356]){ B(x, y0, 479, 2, 1.3, 2, 0x9a7a58); parts.push([new THREE.IcosahedronGeometry(1.9,1).translate(x, y0+3, 479), 0x5f8a4c]); }
+    for (const x of [-410,-374]){ B(x, y0, 531, 1.6, .9, 3.4, 0x6d5a45); parts.push([new THREE.CylinderGeometry(.35,.5,4,8).rotateX(Math.PI/2).translate(x, y0+1.4, 530), 0x3b4a44]); }
+    const m = new THREE.Mesh(merged(parts), M.vc); m.castShadow = m.receiveShadow = true; m.name = 'palace-square'; scene.add(m); LM.squareY = y0; }
   // sentry boxes
   for (const sx of [-12,12]){ const sb = new THREE.Group(); const b = new THREE.Mesh(boxUp(2.4,3.6,2.4), new THREE.MeshStandardMaterial({ color:0xffffff, map:canvasTex(8,8,(x)=>{ for(let i=0;i<8;i++){ x.fillStyle=i%2?'#ce1126':'#fff'; x.fillRect(i,0,1,8);} }) })); sb.add(b); placeGroup(sb, -392+sx, 540, 0); }
 }
@@ -2952,7 +3026,8 @@ function placeGroup(g, x, z, ry, yOff=0){ g.position.set(x, groundH(x,z)+yOff, z
 { // Stade Louis II + heliport + Fontvieille
   const g = new THREE.Group(); const w = mat(0xece4d3);
   for (const [x,z,ww,dd] of [[0,-50,180,14],[0,50,180,14],[-86,0,14,100],[86,0,14,100]]){ const s = new THREE.Mesh(boxUp(ww,22,dd), w); s.position.set(x,0,z); g.add(s); }
-  const pitch = new THREE.Mesh(boxUp(160,0.6,86), M.green); g.add(pitch);
+  const pitch = new THREE.Mesh(boxUp(160,0.6,86), RD_mat('grass', 0x74a35d, 160, 86, 13)); g.add(pitch);
+  { const L = [], ln = (x,z,w,d) => L.push([new THREE.BoxGeometry(w,.06,d).translate(x,.66,z), 0xf4f4ee]); for (const s of [-1,1]){ ln(0,s*32,100,.5); ln(s*50,0,.5,64); ln(s*41.7,0,.4,40); ln(s*45.8,20,8.4,.4); ln(s*45.8,-20,8.4,.4); } ln(0,0,.5,64); L.push([new THREE.RingGeometry(8.7,9.2,40).rotateX(-Math.PI/2).translate(0,.68,0), 0xf4f4ee]); const m = new THREE.Mesh(merged(L), M.vc); g.add(m); }
   const arches = new InstBatch(boxUp(10,10,1), mat(0xcbb59a)); for (let i=0;i<9;i++) arches.add(compose(-80+i*20, 24, -56)); arches.build(g);
   placeGroup(g, -930, 470, 0); markRect(-930,470,200,124);
   const hTex = canvasTex(256,256,(x)=>{ x.fillStyle='#727a80'; x.beginPath(); x.arc(128,128,126,0,TAU); x.fill(); x.strokeStyle='#f2f2ee'; x.lineWidth=10; x.beginPath(); x.arc(128,128,100,0,TAU); x.stroke(); x.fillStyle='#f2f2ee'; x.font='bold 140px Inter,Arial'; x.textAlign='center'; x.textBaseline='middle'; x.fillText('H',128,138); });
@@ -2974,7 +3049,7 @@ function placeGroup(g, x, z, ry, yOff=0){ g.position.set(x, groundH(x,z)+yOff, z
   const slide = new THREE.Mesh(boxUp(6,6,6), M.accent); slide.position.set(-12,0,-26); g.add(deck, w, slide); placeGroup(g, POOL.x, POOL.z, 0.12); markRect(POOL.x, POOL.z, POOL.w+14, POOL.d+14, -0.12);
 }
 { // Larvotto beach umbrellas + Grimaldi Forum
-  const gf = new THREE.Group(); const b = new THREE.Mesh(boxUp(90,10,50), M.glass); const r = new THREE.Mesh(boxUp(92,1,52), M.white); r.position.y = 10; gf.add(b,r); placeGroup(gf, 760, -330, 0.2); markRect(760,-330,100,60,-0.2);
+  const gf = new THREE.Group(); const b = new THREE.Mesh(boxUp(90,10,50), M.glass); const r = new THREE.Mesh(boxUp(92,1,52), RD_mat('roof', 0xe4e0d6, 92, 52)); r.position.y = 10; gf.add(b,r); placeGroup(gf, 760, -330, 0.2); markRect(760,-330,100,60,-0.2);
 }
 // footbridges over the circuit
 const FOOTBRIDGES = [
@@ -3082,26 +3157,25 @@ STANDS.forEach(s => {
   markRect(s.pos.x, s.pos.z, s.len+6, rows*1.6+10, -Math.atan2(n.x, n.z));
   addEntity({ id:s.id, kind:'Grandstand', name:s.name, pos:s.pos, radius:Math.max(16, s.len*0.42), type:'stand', s });
 });
-{ // Rocher terraces: stepped ledges cut into the north face of the Rock
-  const g = new THREE.Group(); const ledgeMat = mat(0xe3d2b4), railMat = M.accent;
-  const tiers = 7; ROCHER.tiers = [];
-  for (let t=0;t<tiers;t++){
-    const z = 404 + 4 + t*4.6; const pts = [];
-    for (let x=ROCHER.x0; x<=ROCHER.x1; x+=10){ pts.push([x, z + Math.sin(x*0.02)*2]); }
-    const ys = pts.map(p => Math.max(4, groundH(p[0], p[1]+2)));
-    const sm = ys.map((y,k)=> (ys[Math.max(0,k-1)] + y*2 + ys[Math.min(ys.length-1,k+1)])/4);
-    for (let k=0;k<pts.length-1;k++){
-      const a=pts[k], b=pts[k+1]; const y = (sm[k]+sm[k+1])/2; const L = Math.hypot(b[0]-a[0], b[1]-a[1]);
-      const ledge = new THREE.Mesh(boxUp(L+0.5, 2, 4.4), ledgeMat); ledge.position.set((a[0]+b[0])/2, y-2, (a[1]+b[1])/2); ledge.rotation.y = Math.atan2(b[1]-a[1], -(b[0]-a[0])) + Math.PI; g.add(ledge);
-      const rail = new THREE.Mesh(boxUp(L+0.5, 1, 0.2), railMat); rail.position.set((a[0]+b[0])/2, y, (a[1]+b[1])/2 - 2.1); rail.rotation.y = ledge.rotation.y; g.add(rail);
-      for (let j=0;j<6;j++){ const f=(j+0.5)/6; const px=lerp(a[0],b[0],f), pz=lerp(a[1],b[1],f)+rr(-1.2,1.2); SEATS.push({ x:px, y:y+0.05, z:pz, ry:Math.PI + rr(-0.3,0.3), zone:'st-R', shade: t>=5, row:t, stand:true }); }
-    }
-    ROCHER.tiers.push({ z, y:sm[Math.floor(sm.length/2)] });
-  }
-  g.traverse(o=>{ if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; } }); scene.add(g);
+{ // Rocher terraces: a stone stand of eight tiers, four rows each, cut by stair aisles, with a promenade on top
+  const parts = [], X0=RTER.x0, X1=RTER.x1, D=(RTER.z1-RTER.z0)/RTER.tiers, R=(RTER.yt-RTER.yb)/RTER.tiers, W=X1-X0, NB=7, AW=2.6, BW=(W-AW*(NB-1))/NB, RH=1.3, RD_=1.16, WK=D-4*RD_;
+  const box = (x,y,z,w,h,d,c) => parts.push([new THREE.BoxGeometry(w,h,d).translate(x, y-h/2, z), c]); ROCHER.tiers = [];
+  for (let t=0;t<RTER.tiers;t++){ const y=RTER.yb+t*R, z=RTER.z0+t*D;
+    box((X0+X1)/2, y, z+WK/2, W, t ? R-4*RH+1 : RTER.yb-RTER.lo+7, WK, 0xd9c8a6);                                  // walkway and the retaining wall below it
+    box((X0+X1)/2, y-.55, z-.06, W, .35, .12, 0xb9a47e);                                          // string course
+    for (let r=0;r<4;r++){ const ry=y+(r+1)*RH, rz=z+WK+(r+.5)*RD_;
+      for (let b=0;b<NB;b++){ const bx=X0+BW/2+b*(BW+AW); box(bx, ry-.42, rz, BW, RH+1.2, RD_, r%2 ? 0xe6dac0 : 0xddcfb1); box(bx, ry, rz+.12, BW-.5, .42, .62, 0xa9835a);
+        for (let q=0;q<6;q++){ const h=hash2(t*37.1+b*7.7+q*3.3, r*19.3+4.1); if (h > .7) continue; const px=bx-BW/2+1+((q+hash2(q*5.1+b, t*3.7+r))/6)*(BW-2); SEATS.push({ x:px, y:ry+.02, z:rz+.1, ry:Math.PI+(h-.35)*.7, zone:'st-R', shade:t>=5, row:t, stand:true }); } }
+      for (let b=0;b<NB-1;b++){ const ax=X0+BW+AW/2+b*(BW+AW); box(ax, ry-RH*.5, rz-RD_*.25, AW, RH, RD_*.5, 0xf2ebdc); box(ax, ry, rz+RD_*.25, AW, RH*1.4, RD_*.5, 0xf2ebdc); } }
+    if (t < RTER.tiers-1) for (let b=0;b<NB-1;b++){ const ax=X0+BW+AW/2+b*(BW+AW); box(ax, y+4*RH+2.7, z+D-.02, 1.7, 2.7, .12, 0x57503f); box(ax, y+4*RH+3.1, z+D-.05, 2.4, .4, .2, 0xb9a47e); } // doorways into the wall
+    for (const s of [0,1]) box(s ? X1+.7 : X0-.7, y+4*RH+1.1, z+D/2, 1.4, y+4*RH-RTER.yb+8, D+.02, 0xcdbb98);   // side walls
+    ROCHER.tiers.push({ z:z+D/2, y:y+2*RH }); }
+  box((X0+X1)/2, RTER.yt, RTER.z1+3.4, W+2.8, 9, 6.8, 0xe2d5ba); box((X0+X1)/2, RTER.yt+1.05, RTER.z1+.15, W+2.8, .16, .16, 0x5b5648); for (let x=X0;x<=X1;x+=5) box(x, RTER.yt+1.05, RTER.z1+.15, .14, 1.05, .14, 0x5b5648);   // promenade and railing
+  for (let t=0;t<RTER.tiers;t++){ const y=RTER.yb+t*R, z=RTER.z0+t*D+.1; box((X0+X1)/2, y+1, z, W, .14, .14, 0x5b5648); for (let x=X0+2;x<X1;x+=7) box(x, y+1, z, .12, 1, .12, 0x5b5648); }
+  const g = new THREE.Mesh(merged(parts), M.vc); g.castShadow = g.receiveShadow = true; g.name = 'rocher-terraces'; scene.add(g);
   const mid = ROCHER.tiers[3];
   ROCHER.pos = new THREE.Vector3((ROCHER.x0+ROCHER.x1)/2, mid.y, mid.z); ROCHER.entry = new THREE.Vector3(-470, groundH(-470,462), 462);
-  markRect((ROCHER.x0+ROCHER.x1)/2, 424, ROCHER.x1-ROCHER.x0+10, 44);
+  markRect((ROCHER.x0+ROCHER.x1)/2, 427, ROCHER.x1-ROCHER.x0+14, 58);
   addEntity({ id:'st-R', kind:'Spectator terraces', name:'Rocher terraces', pos:ROCHER.pos, radius:60, type:'stand', s:ROCHER });
   STANDS.push(ROCHER);
 }
@@ -3208,7 +3282,7 @@ PARTIES.forEach(pb => {
 });
 // string lights along the harbour quay + Rocher terraces
 for (let x=-280; x<240; x+=7) STRING_LIGHTS.push(x, 6 + Math.abs(Math.sin(x*0.15))*0.8, -18 + (x<20? -((20-x)*0.1) : 0));
-for (let x=ROCHER.x0; x<=ROCHER.x1; x+=6){ const t = ROCHER.tiers[6]; STRING_LIGHTS.push(x, t.y + 3, t.z + 1); }
+for (let x=ROCHER.x0; x<=ROCHER.x1; x+=6) STRING_LIGHTS.push(x, RTER.yt+3.4, RTER.z1+6);
 for (let z=-30; z<340; z+=7) STRING_LIGHTS.push(-296, 7 + Math.abs(Math.sin(z*0.2))*0.6, z);
 
 /* =====================================================================
@@ -3527,6 +3601,7 @@ const zoneSeats = {}; ALLSEATS.forEach((s,i) => (zoneSeats[s.zone] = zoneSeats[s
 // shade crowd (heatwave): fans packed under palms/awnings behind the stands
 const SHADE_SPOTS = [];
 STANDS.forEach(s => { if (!s.entry) return; for (let k=0;k<26;k++){ const a = rnd()*TAU, r = rr(1,7); SHADE_SPOTS.push({ x:s.entry.x + Math.cos(a)*r, z:s.entry.z + Math.sin(a)*r, zone:s.id }); } });
+{ const n = 46, im = new THREE.InstancedMesh(personGeo, personMat, n); for (let k=0;k<n;k++){ const u=hash2(k*3.1,7.7), v=hash2(k*5.3,1.9), g=Math.floor(k/3); const x=-444+hash2(g*2.7,3.1)*104+u*5, z=481+hash2(g*4.9,8.3)*46+v*4; im.setMatrixAt(k, compose(x, LM.squareY, z, u*TAU)); im.setColorAt(k, _c.set(SHIRTS[k%SHIRTS.length])); } im.castShadow = true; im.name = 'square-visitors'; scene.add(im); }
 const shadeMesh = new THREE.InstancedMesh(personGeo, personMat, SHADE_SPOTS.length); scene.add(shadeMesh);
 const shadePar = new THREE.InstancedMesh(umbGeo, umbMat, Math.ceil(SHADE_SPOTS.length/6)); scene.add(shadePar);
 SHADE_SPOTS.forEach((p,i) => { p.y = groundH(p.x,p.z); shadeMesh.setColorAt(i, _c.set(pick(SHIRTS))); shadeMesh.setMatrixAt(i, zero4); });
