@@ -2618,7 +2618,7 @@ const groundC = { sand:new THREE.Color(0xd7bf95), sand2:new THREE.Color(0xc9ab7c
   for (let j=0;j<nz-1;j++) for (let i=0;i<nx-1;i++){ const a=j*nx+i, b=a+1, cc=a+nx, d=cc+1; idx.push(a,cc,b, cc,d,b); }
   g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setAttribute('color', new THREE.BufferAttribute(col,3)); g.computeVertexNormals();
   const ground = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors:true, roughness:1 })); ground.receiveShadow = true; scene.add(ground);
-  const outer = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({ color:0xcfb68b, roughness:1 })); outer.position.y = -0.6; scene.add(outer);
+  const outer = new THREE.Mesh(new THREE.PlaneGeometry(16000,16000,48,48).rotateX(-Math.PI/2), new THREE.MeshStandardMaterial({ color:0xcfb68b, roughness:1 })); outer.position.y = -0.6; scene.add(outer);
 }
 // Spring Mountains: a dark low-poly ridge on the western horizon
 {

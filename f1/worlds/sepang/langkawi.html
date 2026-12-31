@@ -2766,7 +2766,7 @@ function forestAt(x,z){
   const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0,flatShading:true}));
   m.receiveShadow=true;scene.add(m);
   // misty far plane
-  const far=new THREE.Mesh(new THREE.PlaneGeometry(40000,40000),new THREE.MeshStandardMaterial({color:'#93a58f',roughness:1}));
+  const far=new THREE.Mesh(new THREE.PlaneGeometry(40000,40000,48,48),new THREE.MeshStandardMaterial({color:'#93a58f',roughness:1}));
   far.rotation.x=-Math.PI/2;{let mn=1e9;for(let i=0;i<GHt.length;i++)mn=Math.min(mn,GHt[i]);far.position.set(0,mn-25,0);}scene.add(far);
 }
 
@@ -4717,7 +4717,7 @@ const RLAP=(()=>{
 function makeGhostCar(THREE, mergeGeometries, opts = {}) {
   const CY = new THREE.Color(opts.color || '#12e6ff');
   const root = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.9, depthWrite: false, vertexColors: true, roughness: .2, metalness: .55 });
+  /* F1GHOST6 */ const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .45 });
   // Gloss: the worlds have no reflection map, so black paint looks flat/matte. The car gets its own tiny
   // studio to reflect (white strip lights overhead, cyan panels at the sides), built once per page.
   if (opts.renderer) {
@@ -4734,7 +4734,7 @@ function makeGhostCar(THREE, mergeGeometries, opts = {}) {
   }
   const glowMat = new THREE.MeshBasicMaterial({ color: CY.clone().multiplyScalar(opts.glow ?? 1.6), toneMapped: false });
   // body: identical geometry to the race cars, black/graphite livery, accent kept dark (lights do the colour)
-  const hull = new THREE.Mesh(makeF1Body(THREE, mergeGeometries, ['#0a0c10', '#15191f', '#0d1014'], { rearFlap: true }), bodyMat);
+  const hull = new THREE.Mesh(makeF1Body(THREE, mergeGeometries, ['#1d2833', '#30404e', '#26333f'], { rearFlap: true }), bodyMat);
   hull.castShadow = true; root.add(hull);
 
   // ---- light lines, built with the same primitives/segment counts as the body ----
@@ -4840,7 +4840,7 @@ function makeGhostCar(THREE, mergeGeometries, opts = {}) {
   for (const [x, y, z, front] of F1_WHEELS) {
     const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
     const spin = new THREE.Group(); g.add(spin);
-    const wm = new THREE.Mesh(makeF1Wheel(THREE, mergeGeometries, '#0d1014', front, '#14181d'), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.9, depthWrite: false, vertexColors: true, roughness: .7 }));
+    const wm = new THREE.Mesh(makeF1Wheel(THREE, mergeGeometries, '#0d1014', front, '#14181d'), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .7 }));
     wm.castShadow = true; spin.add(wm);
     const w = front ? .32 : .42, r = front ? .36 : .37, RG = [];
     for (const sd of [1, -1]) {
@@ -4856,18 +4856,42 @@ function makeGhostCar(THREE, mergeGeometries, opts = {}) {
   return { root, wheels, glowMat, traceMat, update: dt => { traceMat.uniforms.uTime.value += dt; } };
 }
 
-  const ghost=new THREE.Group();
+  const ghost=new THREE.Group();ghost.name='mirage';
   const gCol=new THREE.Color('#'+R.tc);
   const GC=makeGhostCar(THREE,mergeGeometries,{glow:1.3,renderer});GC.root.traverse(o=>{if(o.isMesh)o.renderOrder=6;});ghost.add(GC.root);
   const gMat={opacity:1};                                   // old code fades this; the new car stays solid
   const gWheels=GC.wheels.map(w=>w.spin);                   // spin groups: rotation.x turns the wheels
-  /* UNDERGLOW: soft cyan pool on the road (radial gradient, brightest under the floor) + a light that catches the car's underside */
-  const ugTex=(()=>{const c=document.createElement('canvas');c.width=128;c.height=128;const x=c.getContext('2d');
-    const g=x.createRadialGradient(64,64,4,64,64,63);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');
-    x.fillStyle=g;x.save();x.scale(1,1);x.fillRect(0,0,128,128);x.restore();return new THREE.CanvasTexture(c);})();
-  const halo=new THREE.Mesh(new THREE.PlaneGeometry(3.4,7.4),new THREE.MeshBasicMaterial({color:gCol,map:ugTex,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+  /* F1GHOST6: the light on the road. Dark under the floor, darkest where the tyres touch, light from the edge of the car outwards */
+  const GSEG=10,GPL=8.8,GPW=4.6;
+  const halo=new THREE.Mesh(new THREE.PlaneGeometry(GPW,GPL,2,GSEG).rotateX(-Math.PI/2),new THREE.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,
+    blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{uC:{value:gCol.clone()},uK:{value:1}},
+    vertexShader:'varying vec2 vQ;void main(){vQ=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform vec3 uC;uniform float uK;varying vec2 vQ;
+      float bx(vec2 p,vec2 c,vec2 h,float r){vec2 d=abs(p-c)-h+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
+      void main(){vec2 p=vec2(abs(vQ.x),vQ.y);
+        float f=min(bx(p,vec2(0.,-.25),vec2(.76,2.05),.3),min(bx(p,vec2(0.,2.5),vec2(.95,.34),.12),bx(p,vec2(0.,-2.3),vec2(.55,.3),.12)));
+        float t=min(bx(p,vec2(.79,1.72),vec2(.17,.17),.08),bx(p,vec2(.77,-1.62),vec2(.22,.18),.08)),d=min(f,t);
+        float g=exp(-max(d,0.)*3.1)*smoothstep(1.3,.4,d)*smoothstep(-.02,.1,d);
+        float a=max(.86*smoothstep(.10,-.10,t),.62*smoothstep(.16,-.22,f));
+        gl_FragColor=vec4(uC*g*.46*uK,a);
+        #include <colorspace_fragment>
+      }`}));
+  halo.position.y=.02;ghost.add(halo);halo.renderOrder=2;
+  // a thin line of light around the whole car, so the nose and the wings can be read on a black road
+  const GEDGE=(()=>{const cell=.05,out=[],A=new THREE.Vector3(),add=(geo,mx)=>{const g=geo.index?geo.toNonIndexed():geo,P=g.attributes.position,C=new Map(),ids=[];
+      for(let i=0;i<P.count;i++){A.fromBufferAttribute(P,i);if(mx)A.applyMatrix4(mx);const k=Math.round(A.x/cell)+','+Math.round(A.y/cell)+','+Math.round(A.z/cell);let c=C.get(k);if(!c)C.set(k,c={v:new THREE.Vector3(),n:0,N:new THREE.Vector3()});c.v.add(A);c.n++;ids.push(c);}
+      for(const c of C.values())c.v.divideScalar(c.n);const seen=new Set(),u=new THREE.Vector3(),w=new THREE.Vector3();let q=0;for(const c of C.values())c.i=q++;
+      for(let i=0;i<ids.length;i+=3){const [a,b,c]=[ids[i],ids[i+1],ids[i+2]];if(a===b||b===c||a===c)continue;const k=[a.i,b.i,c.i].sort((x,y)=>x-y).join();if(seen.has(k))continue;seen.add(k);
+        u.subVectors(b.v,a.v).cross(w.subVectors(c.v,a.v));const l=u.length();if(l<1e-9)continue;u.divideScalar(l);a.N.add(u);b.N.add(u);c.N.add(u);out.push(a,b,c);}};
+    GC.root.updateMatrixWorld(true);const inv=GC.root.matrixWorld.clone().invert();GC.root.traverse(o=>{if(o.isMesh&&o.geometry.userData.f1kit)add(o.geometry,inv.clone().multiply(o.matrixWorld));});
+    const pos=[],nor=[];for(const c of out){pos.push(c.v.x,c.v.y,c.v.z);const l=c.N.length()||1;nor.push(c.N.x/l,c.N.y/l,c.N.z/l);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('aN',new THREE.Float32BufferAttribute(nor,3));
+    const m=new THREE.Mesh(g,new THREE.ShaderMaterial({depthWrite:false,toneMapped:false,side:THREE.DoubleSide,uniforms:{uC:{value:gCol.clone()},uH:{value:900}},
+      vertexShader:'attribute vec3 aN;uniform float uH;void main(){vec4 v=modelViewMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelViewMatrix)*aN);float px=uH*projectionMatrix[1][1]*.5/max(-v.z,.1);v.xyz+=n*clamp(1.7/px,.008,.6);gl_Position=projectionMatrix*v;vec4 b=projectionMatrix*vec4(v.xy,v.z-.55,1.);gl_Position.z=b.z/b.w*gl_Position.w;}',
+      fragmentShader:'uniform vec3 uC;void main(){gl_FragColor=vec4(uC,1.);\n#include <colorspace_fragment>\n}'}));
+    m.renderOrder=5;m.onBeforeRender=r=>{m.material.uniforms.uH.value=r.domElement.clientHeight||900;};GC.root.add(m);return m;})();
   const ugLight=new THREE.PointLight(gCol,6*CS*CS,3.4*CS,1.4);ugLight.position.set(0,.05,-.2);ghost.add(ugLight);
-  halo.rotation.x=-Math.PI/2;halo.position.y=.06;ghost.add(halo);
+  
   ghost.scale.setScalar(CS);scene.add(ghost);
   const tag=document.createElement('div');tag.className='rl-tag';
   tag.innerHTML=`<b style="background:#${R.tc}"></b>MIRAGE · GHOST CAR<span>${fmtLap(R.lap)}</span>`;
@@ -4875,21 +4899,21 @@ function makeGhostCar(THREE, mergeGeometries, opts = {}) {
 
   /* ---------- light trails behind the ghost ---------- */
   const TK=30,TR_T=.17;
-  function makeTrail(color,w){const g=new THREE.BufferGeometry();const pos=new Float32Array((TK+1)*2*3),col=new Float32Array((TK+1)*2*3),idx=[];
-    for(let k=0;k<TK;k++){const a=k*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
-    g.setIndex(idx);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
-    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}));
-    m.frustumCulled=false;m.renderOrder=7;scene.add(m);return {m,g,pos,col,c:new THREE.Color(color),w};}
-  const trails=[makeTrail('#'+R.tc,.09),makeTrail('#'+R.tc,.09),makeTrail('#a8f6ff',.07)];
-  const TOFF=[[.78,.42],[-.78,.42],[0,.52]];
+  function makeTrail(){const g=new THREE.BufferGeometry(),pos=new Float32Array((TK+1)*6),al=new Float32Array((TK+1)*2),idx=[];
+    for(let k=0;k<=TK;k++){al[k*2]=al[k*2+1]=k/TK;if(k<TK){const a=k*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+    g.setIndex(idx);g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aT',new THREE.BufferAttribute(al,1));
+    const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5,blending:THREE.AdditiveBlending,uniforms:{uC:{value:gCol.clone()},uK:{value:1}},
+      vertexShader:'attribute float aT;varying float vT;void main(){vT=aT;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'uniform vec3 uC;uniform float uK;varying float vT;void main(){gl_FragColor=vec4(uC,uK*.62*pow(1.-vT,2.));\n#include <colorspace_fragment>\n}'}));
+    m.frustumCulled=false;m.renderOrder=3;scene.add(m);return {m,g,pos};}
+  const trails=[makeTrail(),makeTrail()];
+  const TOFF=[.77,-.77];
   const _o={},_p0=new THREE.Vector3(),_p1=new THREE.Vector3();
   function updateTrails(){const vis=st.ghost&&st.v>110;const k0=clamp((st.v-110)/200,0,1)*(st.hot?1:.8);
-    trails.forEach((tr,ti)=>{tr.m.visible=vis;if(!vis)return;const off=TOFF[ti];
-      for(let k=0;k<=TK;k++){const tau=k/TK*TR_T;sample(st.gT-tau,_o);const s=sOfD(_o.d)-2.1*CS;const lat=latAt(s);const i=idxOf(s);
-        posAt(s,lat+off[0]*CS,_p0);const rx=RXv[i]*tr.w*CS*.5,rz=RZv[i]*tr.w*CS*.5,y=_p0.y+.28+off[1]*CS;
-        tr.pos.set([_p0.x-rx,y,_p0.z-rz,_p0.x+rx,y,_p0.z+rz],k*6);
-        const f=Math.pow(1-k/TK,2.4)*k0*(ti===2?.9:.6);for(let q=0;q<2;q++){tr.col[k*6+q*3]=tr.c.r*f;tr.col[k*6+q*3+1]=tr.c.g*f;tr.col[k*6+q*3+2]=tr.c.b*f;}}
-      tr.g.attributes.position.needsUpdate=true;tr.g.attributes.color.needsUpdate=true;});}
+    trails.forEach((tr,ti)=>{tr.m.visible=vis;if(!vis)return;tr.m.material.uniforms.uK.value=k0;
+      for(let k=0;k<=TK;k++){sample(st.gT-k/TK*TR_T,_o);const s=sOfD(_o.d)-1.66*CS,lat=latAt(s)+TOFF[ti]*CS,w=.13*CS;
+        posAt(s,lat-w,_p0);posAt(s,lat+w,_p1);tr.pos.set([_p0.x,_p0.y+.28,_p0.z,_p1.x,_p1.y+.28,_p1.z],k*6);}
+      tr.g.attributes.position.needsUpdate=true;});}
 
   /* ---------- speed colours on the track ---------- */
   const mapMesh=(()=>{const step=Math.max(1,Math.round(6/DS)),M=Math.ceil(N/step);const pos=new Float32Array((M+1)*2*3),col=new Float32Array((M+1)*2*3),idx=[];
@@ -5057,20 +5081,12 @@ body.rl-cine #rlfx{display:block}
   function hideNear(){for(const c of cars){const r=c.model.root;const near=st.hot&&r.position.distanceToSquared(camera.position)<(16*CS)**2&&r.position.distanceToSquared(ghost.position)<(22*CS)**2;
       if(near){r.visible=false;c._rlHid=true;for(let j=0;j<4;j++)wheelMesh.setMatrixAt(c.i*4+j,_M0);wheelMesh.instanceMatrix.needsUpdate=true;}
       else if(c._rlHid){r.visible=true;c._rlHid=false;}}}
-  /* GHOSTFIX2 */
   const _gf=new THREE.Vector3(),_gr=new THREE.Vector3(),_gp=new THREE.Vector3();
-  const GPTS=[[-2.55,-.8],[-2.55,.8],[-1.62,-.85],[-1.62,.85],[0,-.8],[0,.8],[1.72,-.85],[1.72,.85],[2.85,-.4],[2.85,.4]];
-  const GBANK=0.08;let gLift=0;
-  function roadYNear(x,z,s0){let bs=s0,bd=1e18;for(let k=-36;k<=36;k+=2){posAt(s0+k,0,_gp);const d=(_gp.x-x)**2+(_gp.z-z)**2;if(d<bd){bd=d;bs=s0+k;}}
-    const c=bs;for(let k=-1.5;k<=1.5;k+=.5){posAt(c+k,0,_gp);const d=(_gp.x-x)**2+(_gp.z-z)**2;if(d<bd){bd=d;bs=c+k;}}
-    if(bd>(HALF+.5)**2)return null;posAt(bs,0,_gp);return _gp.y+.2;}
-  function GPOSE(s,dt,roll){const L=ghost.scale.x||1,F=1.72*L,Rr=1.62*L;
-    posAt(s+F,latAt(s+F),_gf);posAt(s-Rr,latAt(s-Rr),_gr);const k=Rr/(F+Rr);
-    const hx=_gf.x-_gr.x,hz=_gf.z-_gr.z,hd=Math.hypot(hx,hz)||1;
-    ghost.rotation.set(-Math.atan2(_gf.y-_gr.y,hd),Math.atan2(hx,hz),roll||0,'YXZ');
-    ghost.position.set(_gr.x+hx*k,_gr.y+(_gf.y-_gr.y)*k+.28,_gr.z+hz*k);ghost.updateMatrixWorld();
-    let need=0;for(const [pz,px] of GPTS){_gp.set(px,.04,pz).applyMatrix4(ghost.matrixWorld);const X=_gp.x,Y=_gp.y,Z=_gp.z;const ry=roadYNear(X,Z,s+pz*L);if(ry!=null&&ry-Y>need)need=ry-Y;}
-    need=Math.min(Math.max(0,need-GBANK),2.5*L);gLift+=(need-gLift)*(1-Math.exp(-Math.min(dt,.1)*(need>gLift?30:5)));ghost.position.y+=gLift;}
+  /* F1GHOST6: the ghost stands on the road with its own four wheels, like the race cars; its light bends with the road */
+  function GPOSE(s,dt){const L=ghost.scale.x||1,F=1.72*L,Rr=1.62*L,lat=latAt(s);
+    posAt(s+F,latAt(s+F),_gf);posAt(s-Rr,latAt(s-Rr),_gr);const k=Rr/(F+Rr),hx=_gf.x-_gr.x,hz=_gf.z-_gr.z;posAt(s,lat,_gp);
+    ghost.position.set(_gr.x+hx*k,_gp.y+.28,_gr.z+hz*k);F1SEAT(ghost,s,lat,Math.atan2(hx,hz),_gp.y);ghost.updateMatrixWorld();
+    const P=halo.geometry.attributes.position;for(let r=0;r<=GSEG;r++){const z=(r/GSEG-.5)*GPL,q=s+z*L;posAt(q,latAt(q),_gp);_gp.y+=.28;ghost.worldToLocal(_gp);for(let c=0;c<3;c++)P.setY(r*3+c,_gp.y);}P.needsUpdate=true;}
   /* ---------- per frame ---------- */
   const _q=new THREE.Vector3();
   function frame(dt){
@@ -5087,9 +5103,9 @@ body.rl-cine #rlfx{display:block}
     // ghost pose
     ghost.visible=st.ghost||st.hot;
     if(ghost.visible){const lat=latAt(s);posAt(s,lat,_g);const ah=posAt(s+4,latAt(s+4),_q);const i=idxOf(s);
-      GPOSE(s,dt,0);
+      GPOSE(s,dt);
       const spin=Math.min(_o.v/3.6*dt*st.ts/.37,.55);gWheels.forEach(w=>w.rotation.x+=spin);GC.update(dt*st.ts);
-      gMat.opacity=st.hot?.92:.62;halo.material.opacity=.62+.08*Math.sin(performance.now()/260);}
+      gMat.opacity=st.hot?.92:.62;halo.material.uniforms.uK.value=1+.1*Math.sin(performance.now()/260);}
     updateTrails();hideNear();
     // tag
     const pp=ghost.visible&&!view.onboard?project(_q.copy(ghost.position).add(_d.set(0,10,0))):null;tag.classList.toggle('hide',!pp);if(pp){tag.style.left=pp[0]+'px';tag.style.top=pp[1]+'px';}

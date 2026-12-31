@@ -2752,7 +2752,7 @@ let terrainMesh;
 }
 // the desert beyond the modelled ground: one wide sand plane (covers the shared water plane)
 {
-  const g = new THREE.PlaneGeometry(26000, 26000, 1, 1); g.rotateX(-Math.PI/2);
+  const g = new THREE.PlaneGeometry(26000,26000,48,48); g.rotateX(-Math.PI/2);
   const far = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color:0xcdb68c, roughness:1 })); far.position.y = LAND_Y - 0.9; far.receiveShadow = true; scene.add(far);
 }
 // (shared water plane, hidden under the desert)

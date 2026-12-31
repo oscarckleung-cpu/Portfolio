@@ -2678,7 +2678,7 @@ const waterNormal = (() => {
   t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(70, 70); return t;
 })();
 const water = (() => {
-  const g = new THREE.PlaneGeometry(14000, 14000, 1, 1); g.rotateX(-Math.PI / 2);
+  const g = new THREE.PlaneGeometry(14000,14000,48,48); g.rotateX(-Math.PI / 2);
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#a88f69', roughness: 1, metalness: 0, emissive: '#120c08', emissiveIntensity: .3 }));
   m.position.y = GROUND - .3; m.receiveShadow = true; scene.add(m); return m;
 })();
