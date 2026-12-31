@@ -2179,6 +2179,7 @@ window.SG_REAL = {"source":"Track centreline: OpenStreetMap contributors (ODbL) 
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2840,14 +2841,16 @@ const PIT = {};
     { const P = []; for (let s=-L/2;s<=L/2+.01;s+=L/60){ const x=pc.x+mid.t.x*s, z=pc.z+mid.t.z*s, n=trackGrid.nearest(x, z, 60); if (!n || n.d > TRACK_W/2+8/2-1.5) P.push([x, z]); } if (P.length > 8){ RD_drape(P, 8/2, gy, .17, lm); lane.visible = false; } }
     for (const o of scene.children){ const g = o.isMesh && !o.isInstancedMesh && o.geometry, a = g && g.index && g.attributes.position; if (!a || a.count > 9000 || a.count < 400 || Math.abs(a.getX(0)-a.getX(1)) > .01 || Math.abs(a.getZ(0)-a.getZ(1)) > .01) continue; const I = g.index, keep = []; for (let i=0;i<I.count;i+=3){ let cut = false; for (let k=0;k<3 && !cut;k++){ const v=I.getX(i+k), x=a.getX(v), z=a.getZ(v); for (const P of paths) if (RD_near(x, z, P).d < 8/2+.4){ cut = true; break; } } if (!cut) keep.push(I.getX(i), I.getX(i+1), I.getX(i+2)); } if (keep.length < I.count) g.setIndex(keep); } }
   const gar = new THREE.Group();
-  const gc = mid.p.clone().addScaledVector(inN, 23);
-  const body = new THREE.Mesh(boxUp(13, 8, Lp*0.9), M.white); const roof = new THREE.Mesh(boxUp(15, 0.8, Lp*0.92), M.accent); roof.position.y = 8;
-  const glass = new THREE.Mesh(boxUp(13.3, 2.4, Lp*0.88), M.glass); glass.position.y = 4.6;
+  const gEnd = q => { let e = 0; for (let d=0; d<=Lp*.45; d+=5){ for (const r of [13,23,32,46]){ const n = trackGrid.nearest(mid.p.x+mid.t.x*d*q+inN.x*r, mid.p.z+mid.t.z*d*q+inN.z*r, 40); if (n && n.d < TRACK_W/2+4) return e; } e = d; } return e; }; /* the garages stop before the track turns in front of them */
+  const g0 = gEnd(-1), g1 = gEnd(1), gL = g0+g1, gM = (g1-g0)/2;
+  const gc = mid.p.clone().addScaledVector(inN, 23).addScaledVector(mid.t, gM);
+  const body = new THREE.Mesh(boxUp(13, 8, gL), M.white); const roof = new THREE.Mesh(boxUp(15, 0.8, gL+2), M.accent); roof.position.y = 8;
+  const glass = new THREE.Mesh(boxUp(13.3, 2.4, gL-4), M.glass); glass.position.y = 4.6;
   gar.add(body, roof, glass); gar.position.set(gc.x, LAND_Y-0.5, gc.z); gar.rotation.y = tAng; gar.traverse(o=>{o.castShadow=true;o.receiveShadow=true;}); scene.add(gar);
   markRect(gc.x, gc.z, 20, Lp, -tAng);
   const teamCols = [0xFF8000,0xC9CED2,0x1B2A5C,0xDC0000,0x0B4BD1,0xF2F3F5,0x00594F,0xF2F2F2,0xA7ACB1,0x0A62D9,0x121212];
   const mh = new InstBatch(boxUp(9,6,14), M.inst);
-  for (let k=0;k<11;k++){ const t = (k+0.5)/11 - 0.5; const p = mid.p.clone().addScaledVector(inN, 42).addScaledVector(mid.t, t*Lp*0.86); mh.add(compose(p.x, LAND_Y-0.4, p.z, tAng), teamCols[k]); markSpot(p.x,p.z,10); }
+  for (let k=0;k<11;k++){ const t = (k+0.5)/11 - 0.5; const p = mid.p.clone().addScaledVector(inN, 42).addScaledVector(mid.t, gM + t*gL*0.95); mh.add(compose(p.x, LAND_Y-0.4, p.z, tAng), teamCols[k]); markSpot(p.x,p.z,10); }
   mh.build();
   PIT.paddock = mid.p.clone().addScaledVector(inN, 36);
   addTag('Pit lane & paddock', PIT.paddock.x, PIT.paddock.z, 10, 0.9);
@@ -3030,8 +3033,12 @@ const STANDS = [
   { id:'st-ga-t12', name:'Turns 12-14 general admission', i:390, len:90, depth:12, hint:[1000,150], cap:7000, price:550, roof:false, gate:'g5', zone:3, ga:true },
 ];
 const standMat = mat(0xcfd3d6), standDark = mat(0x4e5864), seatMat = mat(0x1f6f86);
+/* a grandstand must not reach over another part of the lap: its own place if it fits, else the nearest one that does */
+function standPlace(s){ const f = TRACK_W/2+6.5, free = (o, len) => { for (let i=-4;i<=4;i++) for (const q of [f-1, f+s.depth/2, f+s.depth+2]){ const n = trackGrid.nearest(o.a.p.x+o.a.t.x*len*i/8+o.n.x*q, o.a.p.z+o.a.t.z*len*i/8+o.n.z*q, 40); if (n && n.d < TRACK_W/2+3) return false; } return true; };
+  for (const len of [s.len, s.len*.8]) for (let d=0; d<=240; d+=8) for (const e of d ? [1,-1] : [1]) for (const q of [1,-1]){ const u = (U(s.i)+e*d/trackLen+1)%1, side = besideTrack(u, 20, s.hint[0], s.hint[1]); if (q < 0) side.n = side.n.clone().negate(); if (free(side, len)){ s.len = len; return { u, side }; } }
+  const u = U(s.i); return { u, side: besideTrack(u, 20, s.hint[0], s.hint[1]) }; }
 STANDS.forEach(s => {
-  const u = U(s.i); const side = besideTrack(u, 20, s.hint[0], s.hint[1]); const a = side.a; const n = side.n;
+  const { u, side } = standPlace(s); const a = side.a; const n = side.n;
   const front = TRACK_W/2 + 6.5; const ang = Math.atan2(a.t.x, a.t.z);
   const base = a.p.clone().addScaledVector(n, front);
   const g = new THREE.Group(); const rows = Math.floor(s.depth / 1.6);

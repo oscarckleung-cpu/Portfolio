@@ -2225,6 +2225,7 @@ THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera, target
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2734,6 +2735,9 @@ function RD_tex(kind, base, w, d, unit){ const c=document.createElement('canvas'
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; const u=unit||(kind==='pave'?16:kind==='grass'?14:12); t.repeat.set(Math.max(1,Math.round(w/u)), kind==='grass'?1:Math.max(1,Math.round(d/u))); return t; }
 function RD_mat(kind, base, w, d, unit){ return new THREE.MeshStandardMaterial({ color:0xffffff, map:RD_tex(kind,base,w,d,unit), roughness:.92 }); }
 /*F1ROADS END*/
+/* today's lap and the old one share a road: one height there, blending out where they part */
+{ const n = MOD.N, y0 = Float32Array.from(MOD.y), W = 0; if (W) for (let i=0;i<n;i++){ let t=0; for (let j=-W;j<=W;j++) t += y0[(i+j+n)%n]; MOD.y[i] = t; }
+  for (let i=0;i<n;i++){ let b=1e9, k=0; for (let j=0;j<OLD.N;j++){ const d=(OLD.x[j]-MOD.x[i])**2+(OLD.z[j]-MOD.z[i])**2; if (d<b){ b=d; k=j; } } MOD.y[i] += (OLD.y[k]-MOD.y[i])*(1-smooth(4, 26, Math.sqrt(b))); } }
 const RS = { x: [], y: [], z: [] }; // road samples for terrain shaping
 function addRoadSamples(T, step){ for (let i = 0; i < T.N; i += step){ RS.x.push(T.x[i]); RS.y.push(T.y[i]); RS.z.push(T.z[i]); } }
 addRoadSamples(OLD, 3); addRoadSamples(MOD, 3);
@@ -2787,6 +2791,10 @@ const HGRID = new Float32Array((TER.seg + 1) * (TER.seg + 1));
     col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
   }
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  { /* the ground never comes up through a road: every square of ground under a road stays below it */
+    const W = TER.seg+1, st = TER.size/TER.seg, hf = TER.size/2, cap = new Float32Array(HGRID.length).fill(1e9);
+    for (const T of [OLD, MOD]) for (let i=0;i<T.N;i++) for (const f of [-1.2,-.8,-.4,0,.4,.8,1.2]){ const p = along(T, i*T.ds, HALF_W*f), ix = Math.floor((p.x-TER.cx+hf)/st), iz = Math.floor((p.z-TER.cz+hf)/st); if (ix<0 || iz<0 || ix>=TER.seg || iz>=TER.seg) continue; for (const k of [iz*W+ix, iz*W+ix+1, iz*W+W+ix, iz*W+W+ix+1]) cap[k] = Math.min(cap[k], p.y-.4); }
+    const pos = terrainGeo.attributes.position; for (let k=0;k<cap.length;k++) if (cap[k] < HGRID[k]){ HGRID[k] = cap[k]; pos.setY(k, cap[k]); } }
   terrainGeo.computeVertexNormals();
 }
 const terrain = new THREE.Mesh(terrainGeo, MAT.vc); terrain.receiveShadow = true; scene.add(terrain);

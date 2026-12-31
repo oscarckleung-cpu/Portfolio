@@ -2237,6 +2237,7 @@ THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera, target
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2789,6 +2790,10 @@ const HGRID = new Float32Array((TER.seg + 1) * (TER.seg + 1));
     col[i * 3] = tmp.r; col[i * 3 + 1] = tmp.g; col[i * 3 + 2] = tmp.b;
   }
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  { /* the ground never comes up through a road: every square of ground under a road stays below it */
+    const W = TER.seg+1, st = TER.size/TER.seg, hf = TER.size/2, cap = new Float32Array(HGRID.length).fill(1e9);
+    for (const T of [OLD]) for (let i=0;i<T.N;i++) for (const f of [-1.2,-.8,-.4,0,.4,.8,1.2]){ const p = along(T, i*T.ds, HALF_W*f), ix = Math.floor((p.x-TER.cx+hf)/st), iz = Math.floor((p.z-TER.cz+hf)/st); if (ix<0 || iz<0 || ix>=TER.seg || iz>=TER.seg) continue; for (const k of [iz*W+ix, iz*W+ix+1, iz*W+W+ix, iz*W+W+ix+1]) cap[k] = Math.min(cap[k], p.y-.4); }
+    const pos = terrainGeo.attributes.position; for (let k=0;k<cap.length;k++) if (cap[k] < HGRID[k]){ HGRID[k] = cap[k]; pos.setY(k, cap[k]); } }
   terrainGeo.computeVertexNormals();
 }
 const terrain = new THREE.Mesh(terrainGeo, MAT.vc); terrain.receiveShadow = true; scene.add(terrain);

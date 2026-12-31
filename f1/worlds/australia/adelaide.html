@@ -2280,6 +2280,7 @@ THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera, target
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2825,7 +2826,7 @@ function wallRibbon(T, lat, y0, y1, colorHex, step = 1, skip = null){
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // today's walls stop where the old Grand Prix road carries on through them
-const offOld = (x, z) => nearestD(OLD, x, z) < HALF_O + .8 && nearestD(MOD, x, z) > HALF_N + .5;
+const offOld = (x, z) => nearestD(MOD, x, z) < HALF_N + .5 || nearestD(OLD, x, z) < HALF_O + .8;
 const decal = (f = -1) => ({ polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f });
 // the 1985–95 Grand Prix circuit: smooth asphalt, white edge lines
 const oldRoad = new THREE.Mesh(ribbon(OLD, HALF_O, .12, (k, a, b) => { const n = fbm(k * .04, 7.7); a.set('#43444a').lerp(C('#4c4c52'), n); b.copy(a); }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...decal(-2) }));
@@ -3099,7 +3100,7 @@ const clearOfTracks = (x, z, r) => nearestD(OLD, x, z) > HALF_O + r && nearestD(
 // Kent Town Brewery by Brewery Bend
 {
   const p = oldXY(OLD_CORNER_PX[9]);
-  hotel({ name: 'Kent Town Brewery', kind: 'Brewery · the corner is named after it', x: p[0] - 30, z: p[1] - 40, ry: .7, r: 22, blurb: 'Brewery Bend, the fast right onto Dequetteville Terrace, took its name from the Kent Town Brewery beside it.', era: 'any' }, scene, g => {
+  hotel({ name: 'Kent Town Brewery', kind: 'Brewery · the corner is named after it', x: p[0] - 8, z: p[1] - 75, ry: .7, r: 22, blurb: 'Brewery Bend, the fast right onto Dequetteville Terrace, took its name from the Kent Town Brewery beside it.', era: 'any' }, scene, g => {
     const bm = towerMat('#b0694a', { lit: '#ffd08a', cols: 4, rows: 3, ratio: .4, glow: .5 });
     slab(g, 26, 10, 16, bm, 0, 0, 0); add(g, new THREE.CylinderGeometry(2.4, 2.4, 22, 10), M('#8a4a34'), 10, 11, -4);
     for (let i = 0; i < 3; i++) add(g, new THREE.CylinderGeometry(2.2, 2.2, 8, 12), MAT.steel, -9 + i * 5, 4, 11);

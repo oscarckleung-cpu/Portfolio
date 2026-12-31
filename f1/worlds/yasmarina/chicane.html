@@ -2268,6 +2268,7 @@ THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera, target
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2815,7 +2816,7 @@ function wallRibbon(T, lat, y0, y1, colorHex, step = 1, skip = null){
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 // today's walls stop where the old road carries on through them
-const offOld = (x, z) => nearestD(OLD, x, z) < HALF_O + .8 && nearestD(MOD, x, z) > HALF_N + .5;
+const offOld = (x, z) => nearestD(MOD, x, z) < HALF_N + .5 || nearestD(OLD, x, z) < HALF_O + .8;
 const decal = (f = -1) => ({ polygonOffset: true, polygonOffsetFactor: f, polygonOffsetUnits: f });
 // the 2009–2020 layout: smooth asphalt, white edge lines
 const oldRoad = new THREE.Mesh(ribbon(OLD, HALF_O, .12, (k, a, b) => { const n = fbm(k * .04, 7.7); a.set('#43444a').lerp(C('#4c4c52'), n); b.copy(a); }), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...decal(-2) }));

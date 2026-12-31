@@ -2280,6 +2280,7 @@ body.night .pill.amber{color:#00C2E0}
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2989,8 +2990,11 @@ function makeStand(id,name,s,side,lat0,len,rows,cap,views){
 makeStand('paddock','Paddock grandstand',-92,-1,13.5,120,10,9800,'The start, the pit stops and the podium hanging over the straight');
 makeStand('t1','Turn 1 grandstand',TAGS.T1-36,-1,13,56,8,4200,'Braking into Turn 1 and the Turn 2–4 complex');
 makeStand('flamingo','Flamingo grandstand',IDX_S[142],1,13,96,9,7600,'The Strip at 345 km/h, facing Caesars Palace');
-makeStand('harmon','Harmon grandstand',TAGS.T15+6,-1,13,72,8,5600,'The Turn 14–16 chicane at the end of the Strip');
+makeStand('harmon','Harmon grandstand',TAGS.T15+6,-1,22,72,8,5600,'The Turn 14–16 chicane at the end of the Strip');
 makeStand('sphere','Sphere grandstand',TAGS.T6-40,-1,13,64,8,4800,'The Sphere sweepers, lit by the world’s biggest screen');
+/* no tree grows through a grandstand */
+const standBox=stands.map(s=>{const g=s.group;g.updateWorldMatrix(true,true);const inv=g.matrixWorld.clone().invert(),b=new THREE.Box3(),t=new THREE.Box3();g.traverse(m=>{if(m.isMesh&&m.geometry){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();b.union(t.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld.clone().premultiply(inv)));}});return {inv,b};}),_ib=new THREE.Vector3();
+const inStand=(x,z)=>standBox.some(k=>{_ib.set(x,0,z).applyMatrix4(k.inv);return _ib.x>k.b.min.x-4&&_ib.x<k.b.max.x+4&&_ib.z>k.b.min.z-4&&_ib.z<k.b.max.z+4;});
 
 /* ---------- the Sphere: 112 m tall, 157 m wide, a live picture of the race leader ---------- */
 const SPHERE={x:412,z:-456,r:78.5,y:33.5};
@@ -3146,6 +3150,7 @@ function updateFans(t){for(let i=0;i<fanData.length;i++){const f=fanData[i];cons
   for(let s=TAGS.T16;s<TAGS.T17-40;s+=30){const [x,z]=wp(s,-18);P.push([x,z]);}
   for(let k=0;k<40;k++){const a=k/40*Math.PI*2;P.push([-718+(86+14)*Math.cos(a)*1.05,318+(150+14)*Math.sin(a)*1.03]);}
   for(let s=-300;s<120;s+=18){const [x,z]=wp(s,-27);P.push([x,z]);}
+  {const k=P.filter(p=>!inStand(p[0],p[1]));P.length=0;P.push(...k);}
   const im=new THREE.InstancedMesh(palm,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true}),P.length);const c=new THREE.Color();const cols=['#6f9a5a','#7da563','#5f8c52'];
   P.forEach((p,i)=>{const s=rr(.85,1.25);Q.setFromEuler(E.set(rr(-.05,.05),rnd()*6.28,rr(-.05,.05)));M4.compose(V1.set(p[0],0,p[1]),Q,V2.set(s,s,s));im.setMatrixAt(i,M4);im.setColorAt(i,c.set(cols[i%3]));});
   im.castShadow=true;im.receiveShadow=true;scene.add(im);window.__trees=P.length;

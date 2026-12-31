@@ -2280,6 +2280,7 @@ body.night .pill.amber{color:#1FB5A8}
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2987,7 +2988,10 @@ makeStand('main','Main grandstand',-80,-1,13.5,150,12,11000,'The start, the pit 
 makeStand('north','North grandstand',TAGS.T5-60,-1,13,90,10,6400,'The Turn 5 hairpin and the launch onto the back straight');
 makeStand('west','West grandstand',TAGS.T6-70,-1,13,110,10,8200,'Braking from 325 km/h into the Turn 6–7 chicane, the main passing place');
 makeStand('south','South grandstand',TAGS.T9+20,-1,13,90,9,6000,'The banked Turn 9 and the run into the marina');
-makeStand('marina','Marina grandstand',TAGS.T15+20,-1,13,80,9,5200,'The hotel section and the last corners, with the yachts behind');
+makeStand('marina','Marina grandstand',TAGS.T15-90,-1,13,80,9,5200,'The hotel section and the last corners, with the yachts behind');
+/* no tree grows through a grandstand */
+const standBox=stands.map(s=>{const g=s.group;g.updateWorldMatrix(true,true);const inv=g.matrixWorld.clone().invert(),b=new THREE.Box3(),t=new THREE.Box3();g.traverse(m=>{if(m.isMesh&&m.geometry){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();b.union(t.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld.clone().premultiply(inv)));}});return {inv,b};}),_ib=new THREE.Vector3();
+const inStand=(x,z)=>standBox.some(k=>{_ib.set(x,0,z).applyMatrix4(k.inv);return _ib.x>k.b.min.x-4&&_ib.x<k.b.max.x+4&&_ib.z>k.b.min.z-4&&_ib.z<k.b.max.z+4;});
 
 /* ---------- the big screen by Turn 1: a live picture of the race leader ---------- */
 const SPHERE=(()=>{posAt(TAGS.T1-90,-70,_v);return {x:_v.x,z:_v.z,r:24,y:16};})();
@@ -3111,6 +3115,7 @@ function updateFans(t){for(let i=0;i<fanData.length;i++){const f=fanData[i];cons
   for(let s=TAGS.T16;s<TAGS.T17-40;s+=30){const [x,z]=wp(s,-18);P.push([x,z]);}
   for(let k=0;k<40;k++){const a=k/40*Math.PI*2;P.push([-718+(86+14)*Math.cos(a)*1.05,318+(150+14)*Math.sin(a)*1.03]);}
   for(let s=-300;s<120;s+=18){const [x,z]=wp(s,-27);P.push([x,z]);}
+  {const k=P.filter(p=>!inStand(p[0],p[1]));P.length=0;P.push(...k);}
   const im=new THREE.InstancedMesh(palm,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true}),P.length);const c=new THREE.Color();const cols=['#6f9a5a','#7da563','#5f8c52'];
   P.forEach((p,i)=>{const s=rr(.85,1.25);Q.setFromEuler(E.set(rr(-.05,.05),rnd()*6.28,rr(-.05,.05)));M4.compose(V1.set(p[0],0,p[1]),Q,V2.set(s,s,s));im.setMatrixAt(i,M4);im.setColorAt(i,c.set(cols[i%3]));});
   im.castShadow=true;im.receiveShadow=true;scene.add(im);window.__trees=P.length;

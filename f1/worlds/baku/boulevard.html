@@ -2159,6 +2159,7 @@ window.BAKU_REAL = {"source":"Track centreline: OpenStreetMap contributors (ODbL
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2956,8 +2957,8 @@ nightGlow(SAND.material || SAND, 0.12); nightGlow(SAND_L, 0.18);
   const body = new THREE.Mesh(boxUp(44, 16, 26), SAND_L); g.add(body);
   for (const x of [-20, 20]){ const t = new THREE.Mesh(boxUp(7, 26, 7), SAND_L); t.position.set(x, 0, -12); g.add(t); const c = new THREE.Mesh(new THREE.SphereGeometry(4, 10, 6, 0, TAU, 0, Math.PI/2), mat(0x8aa89a)); c.position.set(x, 26, -12); g.add(c); }
   const rf = new THREE.Mesh(boxUp(45, 1, 27), SAND_D); rf.position.y = 16; g.add(rf);
-  LM.phil = placeGroup(g, p.x - 40, p.z - 20, 0.6); markRect(p.x - 40, p.z - 20, 52, 34, -0.6);
-  addLandmark('lm-phil', 'Philharmonic Hall', p.x - 40, p.z - 20, 26, [['Built', '1912, Italian Renaissance style'], ['Race', 'Next to the Turn 12-13 climb']]);
+  LM.phil = placeGroup(g, p.x - 20, p.z - 10, 0.6); markRect(p.x - 20, p.z - 10, 52, 34, -0.6);
+  addLandmark('lm-phil', 'Philharmonic Hall', p.x - 20, p.z - 10, 26, [['Built', '1912, Italian Renaissance style'], ['Race', 'Next to the Turn 12-13 climb']]);
 }
 { // Fountain Square: paved plaza and fountains north of the Old City
   const p = L('Fountain Square'); const g = new THREE.Group();

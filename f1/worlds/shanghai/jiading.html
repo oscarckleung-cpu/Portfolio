@@ -2154,6 +2154,7 @@ THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera, target
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2821,7 +2822,8 @@ const trackPoly = trackPts.map(p=>[p.x,p.z]), trackYs = trackPts.map(p=>p.y);
   for (const s of [1,-1]){
     const pts = []; for (let k=0;k<TN;k+=2){ const p=trackPts[k], tt=trackTan[k]; pts.push([p.x + -tt.z*s*(TRACK_W/2+8.2), p.z + tt.x*s*(TRACK_W/2+8.2), p.y]); }
     const pos=[], idx=[];
-    pts.forEach((p,k)=>{ const y = Math.max(p[2], getH(p[0],p[1])) ; pos.push(p[0],y-0.6,p[1], p[0],y+0.9,p[1]); const n=pts.length, i=k*2, j=((k+1)%n)*2; idx.push(i,j,i+1,i+1,j,j+1); });
+    const free=pts.map(q=>{ const m=(TRACK_W*.5+TRACK_W*.18)**2; for(let i=0;i<TN;i+=2){ const a=trackPts[i].x-q[0], b=trackPts[i].z-q[1]; if(a*a+b*b<m) return false; } return true; }); // no wall across another part of the lap
+    pts.forEach((p,k)=>{ const y = Math.max(p[2], getH(p[0],p[1])) ; pos.push(p[0],y-0.6,p[1], p[0],y+0.9,p[1]); const n=pts.length, i=k*2, j=((k+1)%n)*2; if(free[k]&&free[(k+1)%n]) idx.push(i,j,i+1,i+1,j,j+1); });
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
     const b = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color:0xeceae4, roughness:.9, side:THREE.DoubleSide })); scene.add(b);
   }
@@ -2832,7 +2834,7 @@ const trackPoly = trackPts.map(p=>[p.x,p.z]), trackYs = trackPts.map(p=>p.y);
   const gantry = new THREE.Group();
   const gp = boxUp(0.8,9,0.8); const gb = new THREE.BoxGeometry(TRACK_W+4,1.6,0.9);
   const g1 = new THREE.Mesh(gp, M.dark); g1.position.x = -(TRACK_W/2+2); const g2 = g1.clone(); g2.position.x = TRACK_W/2+2;
-  const g3 = new THREE.Mesh(gb, M.accent); g3.position.y = 9; gantry.add(g1,g2,g3); gantry.position.copy(sf.p); gantry.rotation.y = ang + Math.PI/2; gantry.traverse(o=>o.castShadow=true); scene.add(gantry);
+  const g3 = new THREE.Mesh(gb, M.accent); g3.position.y = 9; gantry.add(g1,g2,g3); gantry.position.copy(sf.p); gantry.rotation.y = ang; gantry.traverse(o=>o.castShadow=true); scene.add(gantry);
   // pit building + paddock on the inside of the pit straight
   const u0 = uOfIndex(526), u1 = uOfIndex(544.5);
   const pa = trackAt(lerp(u0,u1,0.5)); const ins = outsideAt(lerp(u0,u1,0.5), 20); const inN = ins.n.clone().negate();

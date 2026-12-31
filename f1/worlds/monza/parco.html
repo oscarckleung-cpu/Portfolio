@@ -2080,6 +2080,7 @@ THREE.Scene.prototype.onBeforeRender = function (renderer, scene, camera, target
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2753,7 +2754,8 @@ const trackPoly = trackPts.map(p=>[p.x,p.z]), trackYs = trackPts.map(p=>p.y);
   for (const s of [1,-1]){
     const pts = []; for (let k=0;k<TN;k+=2){ const p=trackPts[k], tt=trackTan[k]; pts.push([p.x + -tt.z*s*(TRACK_W/2+8.2), p.z + tt.x*s*(TRACK_W/2+8.2), p.y]); }
     const pos=[], idx=[];
-    pts.forEach((p,k)=>{ const y = Math.max(p[2], getH(p[0],p[1])) ; pos.push(p[0],y-0.6,p[1], p[0],y+0.9,p[1]); const n=pts.length, i=k*2, j=((k+1)%n)*2; idx.push(i,j,i+1,i+1,j,j+1); });
+    const free=pts.map(q=>{ const m=(TRACK_W*.5+TRACK_W*.18)**2; for(let i=0;i<TN;i+=2){ const a=trackPts[i].x-q[0], b=trackPts[i].z-q[1]; if(a*a+b*b<m) return false; } return true; }); // no wall across another part of the lap
+    pts.forEach((p,k)=>{ const y = Math.max(p[2], getH(p[0],p[1])) ; pos.push(p[0],y-0.6,p[1], p[0],y+0.9,p[1]); const n=pts.length, i=k*2, j=((k+1)%n)*2; if(free[k]&&free[(k+1)%n]) idx.push(i,j,i+1,i+1,j,j+1); });
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
     const b = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color:0xeceae4, roughness:.9, side:THREE.DoubleSide })); scene.add(b);
   }
@@ -2764,7 +2766,7 @@ const trackPoly = trackPts.map(p=>[p.x,p.z]), trackYs = trackPts.map(p=>p.y);
   const gantry = new THREE.Group();
   const gp = boxUp(0.8,9,0.8); const gb = new THREE.BoxGeometry(TRACK_W+4,1.6,0.9);
   const g1 = new THREE.Mesh(gp, M.dark); g1.position.x = -(TRACK_W/2+2); const g2 = g1.clone(); g2.position.x = TRACK_W/2+2;
-  const g3 = new THREE.Mesh(gb, M.accent); g3.position.y = 9; gantry.add(g1,g2,g3); gantry.position.copy(sf.p); gantry.rotation.y = ang + Math.PI/2; gantry.traverse(o=>o.castShadow=true); scene.add(gantry);
+  const g3 = new THREE.Mesh(gb, M.accent); g3.position.y = 9; gantry.add(g1,g2,g3); gantry.position.copy(sf.p); gantry.rotation.y = ang; gantry.traverse(o=>o.castShadow=true); scene.add(gantry);
   // pit building + paddock on the inside of the pit straight
   const u0 = uOfIndex(0.2), u1 = uOfIndex(2.4);
   const pa = trackAt(lerp(u0,u1,0.5)); const ins = outsideAt(lerp(u0,u1,0.5), 20); const inN = ins.n.clone().negate();
@@ -2915,11 +2917,14 @@ function sideFor(id, u, off){
   const c1 = crossesTrack([g.x,g.z], p1), c2 = crossesTrack([g.x,g.z], p2);
   if (c1 === 0 && c2 !== 0) return 1; if (c2 === 0 && c1 !== 0) return -1; return outsideAt(u, off).s;
 }
+/* a grandstand must not reach over another part of the lap: its own place if it fits, else the nearest one that does */
+const standClear = (o, len, depth) => { for (let i=-4;i<=4;i++) for (const q of [-depth/2, 0, depth/2]) if (trackDist(o.p.x+o.a.t.x*len*i/8+o.n.x*q, o.p.z+o.a.t.z*len*i/8+o.n.z*q, 40) < TRACK_W/2+2.5) return false; return true; };
+function standSpot(s, u, depth, side){ const L = trackCurve.getLength(); for (const len of [s.len, s.len*.8, s.len*.6]) for (let d=0; d<=150; d+=6) for (const e of d ? [1,-1] : [1]) for (const sd of d<48 ? [side] : [side,-side]) { const o = sideAt(u+e*d/L, 17+depth/2, sd); if (standClear(o, len, depth)) { if (len<s.len) s.len = len; return o; } } return sideAt(u, 17+depth/2, side); }
 function sideAt(u, off, s){ const a = trackAt(u); const n = new THREE.Vector3(-a.t.z,0,a.t.x).multiplyScalar(s); return { n, s, p:a.p.clone().addScaledVector(n, off), a }; }
 {
   const tierMat = mat(0xd9dcd7), seatMat = mat(0x009246), roofMat = mat(0xf4f3ef);
   STANDS.forEach(s => {
-    const depth = 14, u = uOfIndex(s.i); const o = sideAt(u, 17 + depth/2, sideFor(s.id, u, 17 + depth/2));
+    const depth = 14, u = uOfIndex(s.i); const o = standSpot(s, u, depth, sideFor(s.id, u, 17 + depth/2));
     const toTrack = o.n.clone().negate(); const ry = Math.atan2(toTrack.x, toTrack.z);
     const tan = o.a.t; let len = s.len;
     for (let k=0;k<6;k++){ const e1 = o.p.clone().addScaledVector(tan, len/2), e2 = o.p.clone().addScaledVector(tan,-len/2); if (Math.min(trackDist(e1.x,e1.z,30), trackDist(e2.x,e2.z,30)) < 12) len -= 10; else break; }

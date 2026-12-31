@@ -2280,6 +2280,7 @@ window.COTA_REAL = {"source":"Track centreline: OpenStreetMap contributors (ODbL
 </script>
 <!-- F1MENUS:END -->
 <!-- F1FIX3 roads -->
+<!-- F1FIX4 placement -->
 <!-- F1STEADY:BEGIN -->
 <script type="module">
 /* F1STEADY v2 — keeps the picture steady while you move:
@@ -2810,6 +2811,8 @@ ribbon(0,L,DS*3,()=>[-HALF+.3,-HALF+.9],()=>[.3,.3],matLine);
   const g1=new THREE.Color('#d9c79a'),g2=new THREE.Color('#cdb98a');
   for(const g of GRAVEL){ribbon(g.from,g.to,3,(s)=>{const w=smooth(0,30,dS(g.from,s))*smooth(0,30,dS(s,g.to));const o=HALF+3.5,e=HALF+3.5+w*34+1;return g.side>0?[o,e]:[-e,-o];},()=>[.12,.05],matG,(s,k)=>[(k%3)?g1:g2]);}
 }
+/* nothing solid on the road: true when a spot is clear of every part of the lap */
+const offRoad=(x,z)=>{const m=(HALF+2.5)**2;for(let i=0;i<N;i+=2){const a=PX[i]-x,b=PZ[i]-z;if(a*a+b*b<m)return false;}return true;};
 // armco barrier: lateral position depends on run-off
 function barrierLat(s,side){const gw=gravelAt(s,side);let l=HALF+8+gw*31;
   if(side>0){const r=dS(Z.pitIn,s);if(r>=-20&&r<=Z.pitLen+20)return null;} return l;}
@@ -2818,7 +2821,7 @@ function barrierLat(s,side){const gw=gravelAt(s,side);let l=HALF+8+gw*31;
   for(const side of [1,-1]){
     const pos=[],idx=[];let n=0,prev=false;
     for(let s=0;s<=L;s+=4){const l=barrierLat(s,side);if(l===null){prev=false;continue;}
-      posAt(s,side*l,_v);const y=_v.y+.2;pos.push(_v.x,y,_v.z,_v.x,y+1.4,_v.z);
+      posAt(s,side*l,_v);if(!offRoad(_v.x,_v.z)){prev=false;continue;}const y=_v.y+.2;pos.push(_v.x,y,_v.z,_v.x,y+1.4,_v.z);
       if(prev){idx.push(n-2,n,n-1,n-1,n,n+1);}n+=2;prev=true;}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
     const m=new THREE.Mesh(g,matB);m.castShadow=true;m.receiveShadow=true;scene.add(m);
@@ -2831,7 +2834,7 @@ const fenceTex=(()=>{const c=document.createElement('canvas');c.width=c.height=6
 {
   const tyres=[],fenceSegs=[];
   for(const g of GRAVEL){for(let s=g.from+20;dS(s,g.to-20)>0;s+=2.6){const w=gravelAt(s,g.side);if(w<.6)continue;const l=HALF+8+w*31-1.6;
-      for(let k=0;k<3;k++){posAt(s,g.side*l,_v);tyres.push([_v.x,_v.y+.6+k*1.05,_v.z,k]);}}
+      for(let k=0;k<3;k++){posAt(s,g.side*l,_v);if(!offRoad(_v.x,_v.z))break;tyres.push([_v.x,_v.y+.6+k*1.05,_v.z,k]);}}
     fenceSegs.push([g.from+15,g.to-15,g.side]);}
   const tg=new THREE.CylinderGeometry(1.1,1.1,1,10);const tm=new THREE.MeshStandardMaterial({color:'#2a2c2c',roughness:.85});
   const im=new THREE.InstancedMesh(tg,tm,tyres.length);const M4=new THREE.Matrix4();const cW=new THREE.Color('#f2f2f2'),cK=new THREE.Color('#262828'),cR=new THREE.Color('#d33');
@@ -2841,9 +2844,9 @@ const fenceTex=(()=>{const c=document.createElement('canvas');c.width=c.height=6
   const fm=new THREE.MeshBasicMaterial({map:fenceTex,transparent:true,opacity:.55,side:THREE.DoubleSide,depthWrite:false,color:'#9aa19e'});
   const posts=[];
   for(const [a,b,side] of [...fenceSegs,[TAGS.T1-120,TAGS.T1+140,-1],[TAGS.T12-140,TAGS.T12+80,-1]]){
-    const pos=[],uv=[],idx=[];let n=0,u=0,pc=0;
-    for(let s=a;dS(s,b)>0;s+=4){const l=(barrierLat(s,side)??(HALF+20))+3;posAt(s,side*l,_v);pos.push(_v.x,_v.y,_v.z,_v.x,_v.y+7,_v.z);uv.push(u/7,0,u/7,1);u+=4;
-      if(n>0)idx.push(n-2,n,n-1,n-1,n,n+1);n+=2;if((pc++)%4===0)posts.push([_v.x,_v.y,_v.z]);}
+    const pos=[],uv=[],idx=[];let n=0,u=0,pc=0,was=false;
+    for(let s=a;dS(s,b)>0;s+=4){const l=(barrierLat(s,side)??(HALF+20))+3;posAt(s,side*l,_v);const ok=offRoad(_v.x,_v.z);pos.push(_v.x,_v.y,_v.z,_v.x,_v.y+7,_v.z);uv.push(u/7,0,u/7,1);u+=4;
+      if(was&&ok)idx.push(n-2,n,n-1,n-1,n,n+1);was=ok;n+=2;if((pc++)%4===0&&ok)posts.push([_v.x,_v.y,_v.z]);}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
     const m=new THREE.Mesh(g,fm);m.renderOrder=2;scene.add(m);}
   const pg=new THREE.CylinderGeometry(.18,.18,7.5,5);pg.translate(0,3.75,0);const pim=new THREE.InstancedMesh(pg,new THREE.MeshStandardMaterial({color:'#7d8582'}),posts.length);
@@ -3394,6 +3397,9 @@ function makeStand(id,name,s,side,lat0,len,rows,cap,views){
 makeStand('main','Main Grandstand',110,-1,52,230,14,9000,'The grid, the start/finish line and the pit lane, with the climb to Turn 1 ahead');
 makeStand('turn1','Turn 1 grandstand',TAGS.T1+15,-1,62,120,12,7600,'The top of the hill: the first-lap scramble into the hairpin');
 makeStand('stadium','Turn 15 stadium grandstands',TAGS.T15-10,-1,48,130,11,8500,'The slow stadium section under the Observation Tower');
+/* no tree grows through a grandstand */
+const standBox=stands.map(s=>{const g=s.group;g.updateWorldMatrix(true,true);const inv=g.matrixWorld.clone().invert(),b=new THREE.Box3(),t=new THREE.Box3();g.traverse(m=>{if(m.isMesh&&m.geometry){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();b.union(t.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld.clone().premultiply(inv)));}});return {inv,b};}),_ib=new THREE.Vector3();
+const inStand=(x,z)=>standBox.some(k=>{_ib.set(x,0,z).applyMatrix4(k.inv);return _ib.x>k.b.min.x-4&&_ib.x<k.b.max.x+4&&_ib.z>k.b.min.z-4&&_ib.z<k.b.max.z+4;});
 // fans instanced
 const fanMesh=(()=>{const body=new THREE.BoxGeometry(.9,1.5,.7);body.translate(0,.75,0);const head=new THREE.SphereGeometry(.36,4,3);head.translate(0,1.85,0);
   const g=mergeGeometries([body.toNonIndexed(),head.toNonIndexed()]);const im=new THREE.InstancedMesh(g,clay('#ffffff'),fanData.length);
@@ -3414,7 +3420,7 @@ let fanExcite=1;
   for(const [g,col] of [[tr2,'#5d4a3a'],[cc1,'#ffffff']]){const q=g.toNonIndexed();const n=q.attributes.position.count;const c=new Float32Array(n*3);const k=new THREE.Color(col);for(let i=0;i<n;i++){c[i*3]=k.r;c[i*3+1]=k.g;c[i*3+2]=k.b;}q.setAttribute('color',new THREE.BufferAttribute(c,3));cp.push(q);}
   const cedarG=mergeGeometries(cp);
   const pos=[],ced=[];
-  const TSP=LOWQ?40:31;for(let z=TZ0+30;z<TZ1-30;z+=TSP)for(let x=TX0+30;x<TX1-30;x+=TSP){const jx=x+rr(-12,12),jz=z+rr(-12,12);if(!forestAt(jx,jz))continue;if(rnd()<.22)continue;(rnd()<.3?ced:pos).push([jx,jz]);}
+  const TSP=LOWQ?40:31;for(let z=TZ0+30;z<TZ1-30;z+=TSP)for(let x=TX0+30;x<TX1-30;x+=TSP){const jx=x+rr(-12,12),jz=z+rr(-12,12);if(!forestAt(jx,jz))continue;if(rnd()<.22)continue;if(!inStand(jx,jz))(rnd()<.3?ced:pos).push([jx,jz]);}
   const pal=[new THREE.Color('#5d7245'),new THREE.Color('#6b7d4b'),new THREE.Color('#4f6640'),new THREE.Color('#77864f'),new THREE.Color('#62764a')];const tmp=new THREE.Color();
   for(const [list,geo] of [[pos,tg],[ced,cedarG]]){
     const im=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true}),list.length);
